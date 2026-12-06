@@ -1,60 +1,99 @@
-# 🧾 Billing Management System
+# SmartBiz — AI-Powered Business Management Platform
 
-A lightweight **product management & billing system** built with vanilla JavaScript — no frameworks, no build step. Just open `index.html` and go.
+SmartBiz is a full-stack evolution of the legacy Billing Management System into a modular, secure, AI-enabled SaaS platform.
 
-## ✨ Features
+> **Legacy Preservation Notice:** The original static Billing Management application (`index.html`, `style.css`, `app.js`, `auth.js`, `products.js`, `sales.js`, `bills.js`, `reports.js`) is preserved untouched on branch `backup/legacy-billing-v1` (baseline commit `34598c2`) and remains unmodified at the repository root during the Phase 1 foundation build.
 
-- 📦 **Product management** — add, edit, and track products with pricing
-- 🧾 **Billing** — generate bills with automatic totals
-- 💰 **Sales tracking** — record and browse sales history
-- 📊 **Reports** — revenue and sales insights
-- 🔐 **Authentication** — simple login-protected access
-- 💾 **Local persistence** — data stored in the browser via `localStorage`
+---
 
-## 🛠️ Tech Stack
+## Architecture Overview (Phase 1 Foundation)
 
-| Layer      | Technology                    |
-| ---------- | ----------------------------- |
-| Frontend   | HTML, CSS, Vanilla JavaScript |
-| Storage    | localStorage (browser)        |
-| Build step | None ✅                       |
+| Layer | Directory | Stack |
+| --- | --- | --- |
+| Frontend SPA | `/frontend` | React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, Vitest |
+| Core Backend | `/backend` | Java 21 (target), Spring Boot 3.4.5, Spring Web, Data JPA, Security, Validation, Flyway, PostgreSQL, JUnit 5 |
+| AI Service | `/ai-service` | Python, FastAPI, Pydantic, Uvicorn, Pytest |
+| Infrastructure | `/docker` & root | Docker, Docker Compose, PostgreSQL 16, Nginx, `.env.example` |
+| Documentation | `/docs` & root `*.md` | Audit, architecture, DB design, API contracts, legacy mapping, roadmap |
 
-## 🚀 Getting Started
+---
 
-No installation needed:
+## Project Structure
+
+```text
+├── frontend/               # React + TypeScript + Vite SaaS dashboard shell
+├── backend/                # Java 21 + Spring Boot API + Flyway migrations
+├── ai-service/             # Python + FastAPI AI microservice foundation
+├── docker/                 # Service Dockerfiles and Nginx reverse-proxy config
+├── docs/                   # Phase documentation index
+├── docker-compose.yml      # Multi-service orchestration (PostgreSQL, backend, ai-service, frontend)
+├── .env.example            # Environment variable template (copy to .env)
+└── *.md                    # Audit & target architecture specifications
+```
+
+---
+
+## Setup & Running Locally
+
+### 1. Environment Configuration
+Copy `.env.example` to `.env` and replace all `CHANGE_ME_*` placeholders before starting services:
 
 ```bash
-git clone https://github.com/deva2006-raut/Billing-managment.git
-cd Billing-managment
+cp .env.example .env
 ```
 
-Then open **`index.html`** in your browser — or serve it locally:
+### 2. Run via Docker Compose (Full Stack)
+Ensure Docker Desktop / Docker Engine is running:
 
 ```bash
-npx serve .
-# or
-python -m http.server 8080
+docker compose --env-file .env up --build
 ```
 
-## 📁 Project Structure
+- Frontend: `http://localhost:5173`
+- Backend Health: `http://localhost:8080/api/v1/health`
+- AI Service Health: `http://localhost:8000/health`
 
+### 3. Run Services Individually (Development)
+
+#### Frontend (`/frontend`)
+```bash
+cd frontend
+npm install
+npm run dev       # Starts Vite dev server on http://localhost:5173 (proxies /api -> localhost:8080)
+npm run build     # Type-checks and builds production bundle
+npm test          # Runs Vitest suite
 ```
-├── index.html      # Main app shell
-├── style.css       # Styling
-├── app.js          # App bootstrap & routing
-├── auth.js         # Login handling
-├── products.js     # Product management
-├── bills.js        # Billing logic
-├── sales.js        # Sales recording
-└── reports.js      # Reports & analytics
+
+#### Backend (`/backend`)
+Requires PostgreSQL running (configured via `.env` / environment variables) for `dev` runtime, or runs standalone in `test` profile with H2:
+```bash
+cd backend
+./mvnw test                 # Windows: .\mvnw.cmd test
+./mvnw spring-boot:run      # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-> ⚠️ Data is stored in your browser's `localStorage` — clearing browser data will reset the app.
+#### AI Service (`/ai-service`)
+```bash
+cd ai-service
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+pytest -v
+```
 
-## 🔗 Connect
+---
 
-- [LinkedIn — Devanshu Raut](https://www.linkedin.com/in/devanshu-raut-632167334/)
+## Documentation Index
 
-## 📄 License
+- `PROJECT_AUDIT.md` — Audit of the legacy Billing Management codebase
+- `SYSTEM_ARCHITECTURE.md` — Target SmartBiz system architecture
+- `DATABASE_DESIGN.md` — PostgreSQL relational schema & Flyway plan
+- `API_REQUIREMENTS.md` — REST & internal AI API contracts
+- `LEGACY_FEATURE_MAPPING.md` — Legacy-to-SmartBiz traceability matrix
+- `DEVELOPMENT_ROADMAP.md` — Phased delivery roadmap
+- `PHASE_1_REPORT.md` — Phase 1 implementation and verification report
+
+---
+
+## License
 
 MIT © 2026 Devanshu Raut
