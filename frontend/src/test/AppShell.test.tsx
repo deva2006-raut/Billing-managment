@@ -1,11 +1,45 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { AuthProvider } from '../context/AuthContext';
+import { setAccessToken } from '../lib/apiClient';
+import * as authService from '../services/authService';
 import * as healthService from '../services/healthService';
 
+const MOCK_AUTH_RESPONSE: authService.AuthResponse = {
+  accessToken: 'mock-jwt-token',
+  tokenType: 'Bearer',
+  expiresInSeconds: 900,
+  user: {
+    id: 'user-1',
+    fullName: 'Alice Owner',
+    email: 'alice@smartbiz.test',
+    activeBusinessId: 'biz-1',
+    activeRole: 'OWNER',
+    memberships: [
+      {
+        membershipId: 'mem-1',
+        businessId: 'biz-1',
+        businessName: 'Alice Retail',
+        currencyCode: 'USD',
+        role: 'OWNER',
+        joinedAt: '2026-12-06T10:00:00Z',
+      },
+    ],
+    createdAt: '2026-12-06T10:00:00Z',
+    lastLoginAt: '2026-12-06T10:00:00Z',
+  },
+};
+
 describe('SmartBiz AppShell & Routing', () => {
-  it('renders sidebar navigation and live backend health status', async () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    setAccessToken(null);
+  });
+
+  it('renders sidebar navigation, workspace role, and live backend health status when authenticated', async () => {
+    vi.spyOn(authService, 'refreshAuthSession').mockResolvedValue(MOCK_AUTH_RESPONSE);
     vi.spyOn(healthService, 'fetchBackendHealth').mockResolvedValue({
       status: 'UP',
       service: 'smartbiz-backend',
@@ -16,28 +50,34 @@ describe('SmartBiz AppShell & Routing', () => {
 
     render(
       <MemoryRouter initialEntries={['/']}>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('SmartBiz')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Products/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /AI Insights/i })).toBeInTheDocument();
-
     await waitFor(() => {
+      expect(screen.getByText('SmartBiz')).toBeInTheDocument();
       expect(screen.getByText('API Online')).toBeInTheDocument();
       expect(screen.getByText('smartbiz-backend')).toBeInTheDocument();
     });
+
+    expect(screen.getByRole('link', { name: /Products/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /AI Insights/i })).toBeInTheDocument();
+    expect(screen.getByText('OWNER')).toBeInTheDocument();
   });
 
   it('shows offline state cleanly when backend health fails', async () => {
+    vi.spyOn(authService, 'refreshAuthSession').mockResolvedValue(MOCK_AUTH_RESPONSE);
     vi.spyOn(healthService, 'fetchBackendHealth').mockRejectedValue(
       new Error('Unable to reach the SmartBiz backend API.'),
     );
 
     render(
       <MemoryRouter initialEntries={['/']}>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -47,7 +87,8 @@ describe('SmartBiz AppShell & Routing', () => {
     });
   });
 
-  it('renders Phase 2 placeholder on /products route', async () => {
+  it('renders Phase 3 placeholder on /products route when authenticated', async () => {
+    vi.spyOn(authService, 'refreshAuthSession').mockResolvedValue(MOCK_AUTH_RESPONSE);
     vi.spyOn(healthService, 'fetchBackendHealth').mockResolvedValue({
       status: 'UP',
       service: 'smartbiz-backend',
@@ -58,12 +99,14 @@ describe('SmartBiz AppShell & Routing', () => {
 
     render(
       <MemoryRouter initialEntries={['/products']}>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Products & Inventory Module Scheduled')).toBeInTheDocument();
     await waitFor(() => {
+      expect(screen.getByText('Products & Inventory Module Scheduled')).toBeInTheDocument();
       expect(screen.getByText('API Online')).toBeInTheDocument();
     });
   });

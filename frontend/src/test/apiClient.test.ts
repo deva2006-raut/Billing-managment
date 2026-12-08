@@ -1,6 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios';
-import { describe, expect, it } from 'vitest';
-import { ApiClientError, normalizeAxiosError } from '../lib/apiClient';
+import { describe, expect, it, vi } from 'vitest';
+import { ApiClientError, apiClient, normalizeAxiosError } from '../lib/apiClient';
+import { refreshAuthSession } from '../services/authService';
 
 describe('apiClient error normalization', () => {
   it('normalizes RFC 7807 ProblemDetail payloads into ApiClientError', () => {
@@ -61,5 +62,22 @@ describe('apiClient error normalization', () => {
     expect(normalized.status).toBe(503);
     expect(normalized.title).toBe('Backend Unavailable');
     expect(normalized.message).toContain('127.0.0.1:8080');
+  });
+
+  it('deduplicates concurrent refreshAuthSession calls (StrictMode safe)', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { token: 'csrf-123', headerName: 'X-XSRF-TOKEN' },
+    });
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { accessToken: 'fresh-jwt', tokenType: 'Bearer', expiresInSeconds: 900, user: {} },
+    });
+
+    const [r1, r2] = await Promise.all([refreshAuthSession(), refreshAuthSession()]);
+    expect(r1.accessToken).toBe('fresh-jwt');
+    expect(r2.accessToken).toBe('fresh-jwt');
+    expect(postSpy).toHaveBeenCalledTimes(1);
+
+    getSpy.mockRestore();
+    postSpy.mockRestore();
   });
 });

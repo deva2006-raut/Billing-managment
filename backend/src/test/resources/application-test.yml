@@ -13,4 +13,11 @@ spring:
 
 smartbiz:
   cors:
-    allowed-origins: http://localhost:5173
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  jwt:
+    # Ephemeral test-only key injected via TestJwtPropertyInitializer or test property
+    secret: ${TEST_JWT_SECRET:test-only-signing-key-not-for-production-use-32bytes!}
+    access-token-expiration-ms: 900000
+    refresh-token-expiration-ms: 604800000
+    refresh-cookie-name: smartbiz_refresh_token
+    refresh-cookie-secure: false

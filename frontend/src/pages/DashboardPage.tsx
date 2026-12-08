@@ -5,13 +5,14 @@ import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusIndicator } from '../components/ui/StatusIndicator';
+import { useAuth } from '../context/AuthContext';
 
 interface DashboardPageProps {
   healthCtx: AppHealthContext;
 }
 
 const KPI_PLACEHOLDERS = [
-  { label: 'Total Products', icon: Package, phase: 'Phase 2' },
+  { label: 'Total Products', icon: Package, phase: 'Phase 3' },
   { label: 'Sales Transactions', icon: ShoppingCart, phase: 'Phase 3' },
   { label: 'Invoices Issued', icon: FileText, phase: 'Phase 3' },
   { label: 'AI Forecast Signals', icon: Sparkles, phase: 'Phase 5' },
@@ -19,12 +20,18 @@ const KPI_PLACEHOLDERS = [
 
 export function DashboardPage({ healthCtx }: DashboardPageProps) {
   const { health, state, error, refresh } = healthCtx;
+  const { user } = useAuth();
+  const activeMembership = user?.memberships.find((m) => m.businessId === user.activeBusinessId);
 
   return (
     <div>
       <PageHeader
         title="Platform Dashboard"
-        subtitle="Phase 1 development foundation — live service readiness without synthetic business metrics."
+        subtitle={
+          activeMembership
+            ? `Active Workspace: ${activeMembership.businessName} (${activeMembership.role})`
+            : 'Phase 2 Database & Authentication Active'
+        }
         actions={
           <Button variant="secondary" onClick={() => void refresh()} disabled={state === 'checking'}>
             <RefreshCw className={`h-4 w-4 ${state === 'checking' ? 'animate-spin' : ''}`} />
@@ -61,7 +68,15 @@ export function DashboardPage({ healthCtx }: DashboardPageProps) {
               <h3 className="text-sm font-semibold text-slate-900">Spring Boot Core API</h3>
             </div>
             <StatusIndicator
-              label={state === 'online' ? 'Connected' : state === 'degraded' ? 'Degraded' : state === 'checking' ? 'Checking' : 'Offline'}
+              label={
+                state === 'online'
+                  ? 'Connected'
+                  : state === 'degraded'
+                    ? 'Degraded'
+                    : state === 'checking'
+                      ? 'Checking'
+                      : 'Offline'
+              }
               state={state}
             />
           </CardHeader>
@@ -89,7 +104,7 @@ export function DashboardPage({ healthCtx }: DashboardPageProps) {
               </dl>
             ) : (
               <p className="text-slate-600">
-                {error ?? 'Connecting to /api/v1/health... Start the backend service to view live status.'}
+                {error ?? 'Connecting to /api/v1/health...'}
               </p>
             )}
           </CardBody>
@@ -99,30 +114,30 @@ export function DashboardPage({ healthCtx }: DashboardPageProps) {
           <CardHeader className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-brand-600" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-slate-900">Architecture & Migration Progress</h3>
+              <h3 className="text-sm font-semibold text-slate-900">Phase 2 Security & Database</h3>
             </div>
-            <Badge tone="brand">Phase 1</Badge>
+            <Badge tone="success">Active</Badge>
           </CardHeader>
           <CardBody>
             <ul className="space-y-3 text-sm text-slate-600">
               <li className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Database className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  Legacy baseline preserved on <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">backup/legacy-billing-v1</code>
+                  Flyway V2 core domain & auth schema validated
                 </span>
                 <Badge tone="success">Verified</Badge>
               </li>
               <li className="flex items-center justify-between">
-                <span>PostgreSQL + Flyway foundation configured</span>
-                <Badge tone="success">Ready</Badge>
+                <span>JWT access token + HttpOnly refresh rotation</span>
+                <Badge tone="success">Active</Badge>
               </li>
               <li className="flex items-center justify-between">
-                <span>FastAPI AI microservice health scaffolded</span>
-                <Badge tone="success">Ready</Badge>
+                <span>Multi-business membership & RBAC ({user?.activeRole ?? 'NONE'})</span>
+                <Badge tone="success">Enforced</Badge>
               </li>
               <li className="flex items-center justify-between">
-                <span>Auth, Product CRUD, POS Billing & AI Insights</span>
-                <Badge tone="neutral">Upcoming</Badge>
+                <span>Product CRUD, Billing & AI Modules</span>
+                <Badge tone="neutral">Phase 3–5</Badge>
               </li>
             </ul>
           </CardBody>

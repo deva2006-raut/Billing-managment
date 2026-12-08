@@ -3,12 +3,14 @@ import {
   FileText,
   LayoutDashboard,
   Package,
+  PlusCircle,
   Settings,
   ShoppingCart,
   Sparkles,
   X,
 } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 export interface NavItemConfig {
   label: string;
@@ -19,7 +21,7 @@ export interface NavItemConfig {
 
 export const NAV_ITEMS: NavItemConfig[] = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
-  { label: 'Products', to: '/products', phaseBadge: 'P2', icon: Package },
+  { label: 'Products', to: '/products', phaseBadge: 'P3', icon: Package },
   { label: 'Sales & POS', to: '/sales', phaseBadge: 'P3', icon: ShoppingCart },
   { label: 'Invoices', to: '/invoices', phaseBadge: 'P3', icon: FileText },
   { label: 'Reports', to: '/reports', phaseBadge: 'P4', icon: BarChart3 },
@@ -33,6 +35,9 @@ interface SidebarProps {
 }
 
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
+  const { user } = useAuth();
+  const activeMembership = user?.memberships.find((m) => m.businessId === user.activeBusinessId);
+
   const navContent = (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
       <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
@@ -43,7 +48,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <div>
             <span className="text-base font-semibold tracking-tight text-white">SmartBiz</span>
             <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300">
-              v0.1
+              P2
             </span>
           </div>
         </div>
@@ -86,11 +91,24 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             </NavLink>
           );
         })}
+
+        <div className="pt-3">
+          <Link
+            to="/onboarding"
+            onClick={onCloseMobile}
+            className="flex items-center gap-2 rounded-lg border border-slate-800 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+          >
+            <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>New Business</span>
+          </Link>
+        </div>
       </nav>
 
       <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
-        <p className="font-medium text-slate-300">Phase 1 Foundation</p>
-        <p className="mt-0.5">Auth & business modules pending Phase 2</p>
+        <p className="truncate font-medium text-slate-200">
+          {activeMembership?.businessName ?? 'No Active Business'}
+        </p>
+        <p className="mt-0.5 truncate">{user?.email ?? ''}</p>
       </div>
     </div>
   );

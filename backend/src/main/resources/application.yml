@@ -33,7 +33,13 @@ management:
 smartbiz:
   version: 0.1.0
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}
+  jwt:
+    secret: ${JWT_SECRET:}
+    access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
+    refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+    refresh-cookie-name: smartbiz_refresh_token
+    refresh-cookie-secure: ${JWT_COOKIE_SECURE:false}
   ai-service:
     url: ${AI_SERVICE_URL:http://localhost:8000}
 
