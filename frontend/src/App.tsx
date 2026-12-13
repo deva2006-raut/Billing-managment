@@ -1,13 +1,16 @@
-import { BarChart3, FileText, Package, ShoppingCart, Sparkles } from 'lucide-react';
+import { BarChart3, FileText, ShoppingCart, Sparkles } from 'lucide-react';
 import { Route, Routes } from 'react-router-dom';
 import { GuestRoute } from './components/auth/GuestRoute';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { InventoryPage } from './pages/InventoryPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { ProductsPage } from './pages/ProductsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -18,18 +21,9 @@ function ProtectedShellRoutes() {
         {(healthCtx) => (
           <Routes>
             <Route path="/" element={<DashboardPage healthCtx={healthCtx} />} />
-            <Route
-              path="/products"
-              element={
-                <ModulePlaceholderPage
-                  title="Products & Inventory"
-                  subtitle="Catalog management, SKU tracking, and inventory transaction ledger"
-                  phaseLabel="Planned: Phase 3"
-                  description="Database entities and tenant isolation are ready. Product CRUD and stock workflows arrive in Phase 3."
-                  icon={<Package className="h-6 w-6" />}
-                />
-              }
-            />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/inventory" element={<InventoryPage />} />
             <Route
               path="/sales"
               element={

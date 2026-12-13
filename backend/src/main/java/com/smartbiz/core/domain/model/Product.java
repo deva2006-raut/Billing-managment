@@ -31,6 +31,9 @@ public class Product {
     @Column(name = "sku", nullable = false, length = 64)
     private String sku;
 
+    @Column(name = "barcode", length = 100)
+    private String barcode;
+
     @Column(name = "name", nullable = false, length = 200)
     private String name;
 
@@ -48,6 +51,12 @@ public class Product {
 
     @Column(name = "reorder_level", nullable = false)
     private int reorderLevel = 5;
+
+    @Column(name = "unit", nullable = false, length = 32)
+    private String unit = "PCS";
+
+    @Column(name = "is_active", nullable = false)
+    private boolean active = true;
 
     @Column(name = "is_archived", nullable = false)
     private boolean archived = false;
@@ -74,6 +83,10 @@ public class Product {
         this.updatedAt = Instant.now();
     }
 
+    public boolean isLowStock() {
+        return stockQuantity <= reorderLevel;
+    }
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
@@ -85,6 +98,9 @@ public class Product {
 
     public String getSku() { return sku; }
     public void setSku(String sku) { this.sku = sku; }
+
+    public String getBarcode() { return barcode; }
+    public void setBarcode(String barcode) { this.barcode = barcode; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -103,6 +119,12 @@ public class Product {
 
     public int getReorderLevel() { return reorderLevel; }
     public void setReorderLevel(int reorderLevel) { this.reorderLevel = reorderLevel; }
+
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 
     public boolean isArchived() { return archived; }
     public void setArchived(boolean archived) { this.archived = archived; }

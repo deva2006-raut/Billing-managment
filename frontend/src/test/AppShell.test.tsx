@@ -5,7 +5,9 @@ import { App } from '../App';
 import { AuthProvider } from '../context/AuthContext';
 import { setAccessToken } from '../lib/apiClient';
 import * as authService from '../services/authService';
+import * as categoryService from '../services/categoryService';
 import * as healthService from '../services/healthService';
+import * as productService from '../services/productService';
 
 const MOCK_AUTH_RESPONSE: authService.AuthResponse = {
   accessToken: 'mock-jwt-token',
@@ -62,7 +64,9 @@ describe('SmartBiz AppShell & Routing', () => {
       expect(screen.getByText('smartbiz-backend')).toBeInTheDocument();
     });
 
+    expect(screen.getByRole('link', { name: /Categories/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Products/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Inventory/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /AI Insights/i })).toBeInTheDocument();
     expect(screen.getByText('OWNER')).toBeInTheDocument();
   });
@@ -87,7 +91,7 @@ describe('SmartBiz AppShell & Routing', () => {
     });
   });
 
-  it('renders Phase 3 placeholder on /products route when authenticated', async () => {
+  it('renders live Products page on /products route when authenticated', async () => {
     vi.spyOn(authService, 'refreshAuthSession').mockResolvedValue(MOCK_AUTH_RESPONSE);
     vi.spyOn(healthService, 'fetchBackendHealth').mockResolvedValue({
       status: 'UP',
@@ -95,6 +99,24 @@ describe('SmartBiz AppShell & Routing', () => {
       version: '0.1.0',
       database: 'UP',
       timestamp: '2026-12-06T10:30:00Z',
+    });
+    vi.spyOn(productService, 'listProducts').mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
+    });
+    vi.spyOn(categoryService, 'listCategories').mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 100,
+      totalElements: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
     });
 
     render(
@@ -106,7 +128,7 @@ describe('SmartBiz AppShell & Routing', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Products & Inventory Module Scheduled')).toBeInTheDocument();
+      expect(screen.getByText('No products found')).toBeInTheDocument();
       expect(screen.getByText('API Online')).toBeInTheDocument();
     });
   });

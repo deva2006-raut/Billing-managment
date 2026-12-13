@@ -1,6 +1,8 @@
 import {
   BarChart3,
+  Boxes,
   FileText,
+  FolderTree,
   LayoutDashboard,
   Package,
   PlusCircle,
@@ -21,9 +23,11 @@ export interface NavItemConfig {
 
 export const NAV_ITEMS: NavItemConfig[] = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
-  { label: 'Products', to: '/products', phaseBadge: 'P3', icon: Package },
-  { label: 'Sales & POS', to: '/sales', phaseBadge: 'P3', icon: ShoppingCart },
-  { label: 'Invoices', to: '/invoices', phaseBadge: 'P3', icon: FileText },
+  { label: 'Categories', to: '/categories', icon: FolderTree },
+  { label: 'Products', to: '/products', icon: Package },
+  { label: 'Inventory', to: '/inventory', icon: Boxes },
+  { label: 'Sales & POS', to: '/sales', phaseBadge: 'P4', icon: ShoppingCart },
+  { label: 'Invoices', to: '/invoices', phaseBadge: 'P4', icon: FileText },
   { label: 'Reports', to: '/reports', phaseBadge: 'P4', icon: BarChart3 },
   { label: 'AI Insights', to: '/ai-insights', phaseBadge: 'P5', icon: Sparkles },
   { label: 'Settings', to: '/settings', icon: Settings },
@@ -48,7 +52,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <div>
             <span className="text-base font-semibold tracking-tight text-white">SmartBiz</span>
             <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300">
-              P2
+              P3
             </span>
           </div>
         </div>

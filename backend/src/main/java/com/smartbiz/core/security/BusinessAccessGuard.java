@@ -22,6 +22,20 @@ public class BusinessAccessGuard {
         this.membershipRepository = membershipRepository;
     }
 
+    public BusinessMembership requireActiveBusiness(SmartBizPrincipal principal) {
+        if (principal == null || principal.activeBusinessId() == null) {
+            throw new AccessDeniedException("An active business workspace is required.");
+        }
+        return requireMembership(principal.userId(), principal.activeBusinessId());
+    }
+
+    public BusinessMembership requireActiveBusinessRole(SmartBizPrincipal principal, Role... allowedRoles) {
+        if (principal == null || principal.activeBusinessId() == null) {
+            throw new AccessDeniedException("An active business workspace is required.");
+        }
+        return requireRole(principal.userId(), principal.activeBusinessId(), allowedRoles);
+    }
+
     public BusinessMembership requireMembership(UUID userId, UUID businessId) {
         if (userId == null || businessId == null) {
             throw new AccessDeniedException("Business access denied.");

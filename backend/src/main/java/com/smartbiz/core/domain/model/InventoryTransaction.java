@@ -37,8 +37,14 @@ public class InventoryTransaction {
     @Column(name = "quantity_delta", nullable = false)
     private int quantityDelta;
 
+    @Column(name = "previous_quantity", nullable = false)
+    private int previousQuantity = 0;
+
     @Column(name = "balance_after", nullable = false)
     private int balanceAfter;
+
+    @Column(name = "reference_type", length = 50)
+    private String referenceType;
 
     @Column(name = "reference_id")
     private UUID referenceId;
@@ -72,8 +78,14 @@ public class InventoryTransaction {
     public int getQuantityDelta() { return quantityDelta; }
     public void setQuantityDelta(int quantityDelta) { this.quantityDelta = quantityDelta; }
 
+    public int getPreviousQuantity() { return previousQuantity; }
+    public void setPreviousQuantity(int previousQuantity) { this.previousQuantity = previousQuantity; }
+
     public int getBalanceAfter() { return balanceAfter; }
     public void setBalanceAfter(int balanceAfter) { this.balanceAfter = balanceAfter; }
+
+    public String getReferenceType() { return referenceType; }
+    public void setReferenceType(String referenceType) { this.referenceType = referenceType; }
 
     public UUID getReferenceId() { return referenceId; }
     public void setReferenceId(UUID referenceId) { this.referenceId = referenceId; }
