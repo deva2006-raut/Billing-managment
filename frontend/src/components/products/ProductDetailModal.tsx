@@ -73,6 +73,12 @@ export function ProductDetailModal({
             </dd>
           </div>
           <div>
+            <dt className="text-xs font-medium text-slate-500">GST / Tax Rate</dt>
+            <dd className="mt-0.5 font-semibold text-slate-900">
+              {product.taxRatePercent ?? 0}% ({product.taxInclusive ? 'Inclusive' : 'Exclusive'})
+            </dd>
+          </div>
+          <div>
             <dt className="text-xs font-medium text-slate-500">Stock Quantity</dt>
             <dd className="mt-0.5 font-semibold text-slate-900">
               {product.stockQuantity} {product.unit}

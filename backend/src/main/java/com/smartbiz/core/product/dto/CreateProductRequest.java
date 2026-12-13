@@ -1,5 +1,6 @@
 package com.smartbiz.core.product.dto;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -40,6 +41,27 @@ public record CreateProductRequest(
         Integer lowStockThreshold,
 
         @Size(min = 1, max = 32, message = "Unit must be between 1 and 32 characters")
-        String unit
+        String unit,
+
+        @DecimalMin(value = "0.00", message = "Tax rate must be non-negative")
+        @DecimalMax(value = "100.00", message = "Tax rate cannot exceed 100%")
+        BigDecimal taxRatePercent,
+
+        Boolean taxInclusive
 ) {
+    public CreateProductRequest(
+            UUID categoryId,
+            String name,
+            String description,
+            String sku,
+            String barcode,
+            BigDecimal costPrice,
+            BigDecimal sellingPrice,
+            Integer stockQuantity,
+            Integer lowStockThreshold,
+            String unit
+    ) {
+        this(categoryId, name, description, sku, barcode, costPrice, sellingPrice,
+                stockQuantity, lowStockThreshold, unit, null, null);
+    }
 }

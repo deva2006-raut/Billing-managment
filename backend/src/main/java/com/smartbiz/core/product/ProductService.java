@@ -135,6 +135,10 @@ public class ProductService {
         product.setBarcode(normalizedBarcode);
         product.setCostPrice(scaleMoney(request.costPrice()));
         product.setUnitPrice(scaleMoney(request.sellingPrice()));
+        product.setTaxRatePercent(request.taxRatePercent() != null
+                ? scaleMoney(request.taxRatePercent())
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        product.setTaxInclusive(Boolean.TRUE.equals(request.taxInclusive()));
         product.setStockQuantity(initialStock);
         product.setReorderLevel(threshold);
         product.setUnit(unit);
@@ -193,6 +197,12 @@ public class ProductService {
         if (request.unit() != null && !request.unit().isBlank()) {
             product.setUnit(request.unit().trim().toUpperCase(Locale.ROOT));
         }
+        if (request.taxRatePercent() != null) {
+            product.setTaxRatePercent(scaleMoney(request.taxRatePercent()));
+        }
+        if (request.taxInclusive() != null) {
+            product.setTaxInclusive(request.taxInclusive());
+        }
         if (request.active() != null) {
             product.setActive(request.active());
             product.setArchived(!request.active());
@@ -248,6 +258,8 @@ public class ProductService {
                 product.getBarcode(),
                 product.getCostPrice(),
                 product.getUnitPrice(),
+                product.getTaxRatePercent(),
+                product.isTaxInclusive(),
                 product.getStockQuantity(),
                 product.getReorderLevel(),
                 product.isLowStock(),

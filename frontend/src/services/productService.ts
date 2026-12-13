@@ -11,6 +11,8 @@ export interface ProductDto {
   barcode: string | null;
   costPrice: number;
   sellingPrice: number;
+  taxRatePercent?: number;
+  taxInclusive?: boolean;
   stockQuantity: number;
   lowStockThreshold: number;
   lowStock: boolean;
@@ -28,6 +30,8 @@ export interface CreateProductInput {
   barcode?: string;
   costPrice?: number;
   sellingPrice: number;
+  taxRatePercent?: number;
+  taxInclusive?: boolean;
   stockQuantity?: number;
   lowStockThreshold?: number;
   unit?: string;
@@ -41,6 +45,8 @@ export interface UpdateProductInput {
   barcode?: string;
   costPrice?: number;
   sellingPrice: number;
+  taxRatePercent?: number;
+  taxInclusive?: boolean;
   lowStockThreshold?: number;
   unit?: string;
   active?: boolean;

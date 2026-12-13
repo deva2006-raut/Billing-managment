@@ -45,6 +45,9 @@ public class Payment {
     @Column(name = "reference_code", length = 100)
     private String referenceCode;
 
+    @Column(name = "notes", length = 500)
+    private String notes;
+
     @Column(name = "paid_at", nullable = false)
     private Instant paidAt;
 
@@ -83,6 +86,9 @@ public class Payment {
 
     public String getReferenceCode() { return referenceCode; }
     public void setReferenceCode(String referenceCode) { this.referenceCode = referenceCode; }
+
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
 
     public Instant getPaidAt() { return paidAt; }
     public void setPaidAt(Instant paidAt) { this.paidAt = paidAt; }

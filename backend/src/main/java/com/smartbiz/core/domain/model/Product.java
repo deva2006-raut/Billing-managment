@@ -55,6 +55,12 @@ public class Product {
     @Column(name = "unit", nullable = false, length = 32)
     private String unit = "PCS";
 
+    @Column(name = "tax_rate_percent", nullable = false, precision = 5, scale = 2)
+    private BigDecimal taxRatePercent = BigDecimal.ZERO;
+
+    @Column(name = "tax_inclusive", nullable = false)
+    private boolean taxInclusive = false;
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
@@ -122,6 +128,12 @@ public class Product {
 
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
+
+    public BigDecimal getTaxRatePercent() { return taxRatePercent; }
+    public void setTaxRatePercent(BigDecimal taxRatePercent) { this.taxRatePercent = taxRatePercent; }
+
+    public boolean isTaxInclusive() { return taxInclusive; }
+    public void setTaxInclusive(boolean taxInclusive) { this.taxInclusive = taxInclusive; }
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }

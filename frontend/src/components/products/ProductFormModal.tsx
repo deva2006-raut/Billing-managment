@@ -34,6 +34,8 @@ export function ProductFormModal({
   const [categoryId, setCategoryId] = useState('');
   const [costPrice, setCostPrice] = useState('0.00');
   const [sellingPrice, setSellingPrice] = useState('');
+  const [taxRatePercent, setTaxRatePercent] = useState('0');
+  const [taxInclusive, setTaxInclusive] = useState(false);
   const [stockQuantity, setStockQuantity] = useState('0');
   const [lowStockThreshold, setLowStockThreshold] = useState('5');
   const [unit, setUnit] = useState('unit');
@@ -53,6 +55,8 @@ export function ProductFormModal({
       setCategoryId(product.categoryId ?? '');
       setCostPrice(String(product.costPrice ?? 0));
       setSellingPrice(String(product.sellingPrice ?? 0));
+      setTaxRatePercent(String(product.taxRatePercent ?? 0));
+      setTaxInclusive(Boolean(product.taxInclusive));
       setStockQuantity(String(product.stockQuantity ?? 0));
       setLowStockThreshold(String(product.lowStockThreshold ?? 5));
       setUnit(product.unit || 'unit');
@@ -65,6 +69,8 @@ export function ProductFormModal({
       setCategoryId('');
       setCostPrice('0.00');
       setSellingPrice('');
+      setTaxRatePercent('0');
+      setTaxInclusive(false);
       setStockQuantity('0');
       setLowStockThreshold('5');
       setUnit('unit');
@@ -104,6 +110,11 @@ export function ProductFormModal({
       setFormError('Cost price must be a non-negative number.');
       return;
     }
+    const parsedTaxRate = taxRatePercent.trim() === '' ? 0 : Number(taxRatePercent);
+    if (Number.isNaN(parsedTaxRate) || parsedTaxRate < 0 || parsedTaxRate > 100) {
+      setFormError('GST / Tax rate must be between 0 and 100%.');
+      return;
+    }
     const parsedThreshold = Number(lowStockThreshold);
     if (!Number.isInteger(parsedThreshold) || parsedThreshold < 0) {
       setFormError('Low-stock threshold must be a whole number (0 or greater).');
@@ -126,6 +137,8 @@ export function ProductFormModal({
           categoryId: categoryId || null,
           costPrice: parsedCost,
           sellingPrice: parsedSelling,
+          taxRatePercent: parsedTaxRate,
+          taxInclusive,
           lowStockThreshold: parsedThreshold,
           unit: trimmedUnit,
           description: trimmedDesc || undefined,
@@ -144,6 +157,8 @@ export function ProductFormModal({
           categoryId: categoryId || null,
           costPrice: parsedCost,
           sellingPrice: parsedSelling,
+          taxRatePercent: parsedTaxRate,
+          taxInclusive,
           stockQuantity: parsedStock,
           lowStockThreshold: parsedThreshold,
           unit: trimmedUnit,
@@ -328,6 +343,38 @@ export function ProductFormModal({
                 placeholder="0.00"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="product-tax-rate"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              >
+                GST / Tax Rate (%)
+              </label>
+              <input
+                id="product-tax-rate"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                value={taxRatePercent}
+                onChange={(e) => setTaxRatePercent(e.target.value)}
+                placeholder="0"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={taxInclusive}
+                  onChange={(e) => setTaxInclusive(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-brand-600"
+                />
+                <span>Tax-inclusive price</span>
+              </label>
             </div>
 
             {!isEditing && (

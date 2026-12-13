@@ -7,6 +7,7 @@ import com.smartbiz.core.business.dto.BusinessDto;
 import com.smartbiz.core.business.dto.BusinessMemberDto;
 import com.smartbiz.core.business.dto.BusinessOnboardingResponse;
 import com.smartbiz.core.business.dto.CreateBusinessRequest;
+import com.smartbiz.core.business.dto.UpdateBusinessProfileRequest;
 import com.smartbiz.core.business.dto.UpdateMemberRoleRequest;
 import com.smartbiz.core.common.ConflictException;
 import com.smartbiz.core.common.ResourceNotFoundException;
@@ -77,6 +78,8 @@ public class BusinessService {
         business.setAddress(trimToNull(request.address()));
         business.setPhone(trimToNull(request.phone()));
         business.setEmail(trimToNull(request.email()));
+        business.setGstin(normalizeUpper(request.gstin()));
+        business.setStateCode(normalizeUpper(request.stateCode()));
         business.setActive(true);
         business = businessRepository.save(business);
 
@@ -164,6 +167,30 @@ public class BusinessService {
         return toMemberDto(target);
     }
 
+    @Transactional
+    public BusinessDto updateBusinessProfile(
+            UUID actorUserId,
+            UUID businessId,
+            UpdateBusinessProfileRequest request
+    ) {
+        BusinessMembership membership = accessGuard.requireRole(actorUserId, businessId, Role.OWNER, Role.ADMIN);
+        Business business = membership.getBusiness();
+        business.setName(request.name().trim());
+        if (request.taxRatePercent() != null) {
+            business.setTaxRatePercent(request.taxRatePercent());
+        }
+        if (request.invoicePrefix() != null && !request.invoicePrefix().isBlank()) {
+            business.setInvoicePrefix(request.invoicePrefix().trim().toUpperCase(Locale.ROOT));
+        }
+        business.setAddress(trimToNull(request.address()));
+        business.setPhone(trimToNull(request.phone()));
+        business.setEmail(trimToNull(request.email()));
+        business.setGstin(normalizeUpper(request.gstin()));
+        business.setStateCode(normalizeUpper(request.stateCode()));
+        business = businessRepository.save(business);
+        return toDto(business, membership.getRole());
+    }
+
     private BusinessDto toDto(Business business, Role callerRole) {
         return new BusinessDto(
                 business.getId(),
@@ -174,6 +201,8 @@ public class BusinessService {
                 business.getAddress(),
                 business.getPhone(),
                 business.getEmail(),
+                business.getGstin(),
+                business.getStateCode(),
                 callerRole,
                 business.getCreatedAt()
         );
@@ -195,5 +224,10 @@ public class BusinessService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeUpper(String value) {
+        String trimmed = trimToNull(value);
+        return trimmed != null ? trimmed.toUpperCase(Locale.ROOT) : null;
     }
 }

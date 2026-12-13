@@ -6,6 +6,7 @@ import com.smartbiz.core.business.dto.BusinessDto;
 import com.smartbiz.core.business.dto.BusinessMemberDto;
 import com.smartbiz.core.business.dto.BusinessOnboardingResponse;
 import com.smartbiz.core.business.dto.CreateBusinessRequest;
+import com.smartbiz.core.business.dto.UpdateBusinessProfileRequest;
 import com.smartbiz.core.business.dto.UpdateMemberRoleRequest;
 import com.smartbiz.core.common.CookieUtils;
 import com.smartbiz.core.security.SmartBizPrincipal;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -63,6 +65,15 @@ public class BusinessController {
             @PathVariable UUID businessId
     ) {
         return ResponseEntity.ok(businessService.getBusiness(principal.userId(), businessId));
+    }
+
+    @PutMapping("/{businessId}")
+    public ResponseEntity<BusinessDto> updateBusinessProfile(
+            @AuthenticationPrincipal SmartBizPrincipal principal,
+            @PathVariable UUID businessId,
+            @Valid @RequestBody UpdateBusinessProfileRequest request
+    ) {
+        return ResponseEntity.ok(businessService.updateBusinessProfile(principal.userId(), businessId, request));
     }
 
     @GetMapping("/{businessId}/members")

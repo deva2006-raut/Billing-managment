@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Boxes,
+  CreditCard,
   FileText,
   FolderTree,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
   Settings,
   ShoppingCart,
   Sparkles,
+  Users,
   X,
 } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
@@ -23,12 +25,14 @@ export interface NavItemConfig {
 
 export const NAV_ITEMS: NavItemConfig[] = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Sales & POS', to: '/sales', icon: ShoppingCart },
+  { label: 'Invoices', to: '/invoices', icon: FileText },
+  { label: 'Payments', to: '/payments', icon: CreditCard },
+  { label: 'Customers', to: '/customers', icon: Users },
   { label: 'Categories', to: '/categories', icon: FolderTree },
   { label: 'Products', to: '/products', icon: Package },
   { label: 'Inventory', to: '/inventory', icon: Boxes },
-  { label: 'Sales & POS', to: '/sales', phaseBadge: 'P4', icon: ShoppingCart },
-  { label: 'Invoices', to: '/invoices', phaseBadge: 'P4', icon: FileText },
-  { label: 'Reports', to: '/reports', phaseBadge: 'P4', icon: BarChart3 },
+  { label: 'Reports', to: '/reports', phaseBadge: 'P5', icon: BarChart3 },
   { label: 'AI Insights', to: '/ai-insights', phaseBadge: 'P5', icon: Sparkles },
   { label: 'Settings', to: '/settings', icon: Settings },
 ];
@@ -52,7 +56,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <div>
             <span className="text-base font-semibold tracking-tight text-white">SmartBiz</span>
             <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300">
-              P3
+              P4
             </span>
           </div>
         </div>

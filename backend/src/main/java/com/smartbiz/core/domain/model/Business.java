@@ -42,6 +42,15 @@ public class Business {
     @Column(name = "email", length = 255)
     private String email;
 
+    @Column(name = "gstin", length = 15)
+    private String gstin;
+
+    @Column(name = "state_code", length = 50)
+    private String stateCode;
+
+    @Column(name = "next_invoice_number", nullable = false)
+    private long nextInvoiceNumber = 1L;
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
@@ -86,6 +95,15 @@ public class Business {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+
+    public String getGstin() { return gstin; }
+    public void setGstin(String gstin) { this.gstin = gstin; }
+
+    public String getStateCode() { return stateCode; }
+    public void setStateCode(String stateCode) { this.stateCode = stateCode; }
+
+    public long getNextInvoiceNumber() { return nextInvoiceNumber; }
+    public void setNextInvoiceNumber(long nextInvoiceNumber) { this.nextInvoiceNumber = nextInvoiceNumber; }
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }

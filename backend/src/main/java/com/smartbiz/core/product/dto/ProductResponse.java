@@ -14,6 +14,8 @@ public record ProductResponse(
         String barcode,
         BigDecimal costPrice,
         BigDecimal sellingPrice,
+        BigDecimal taxRatePercent,
+        boolean taxInclusive,
         int stockQuantity,
         int lowStockThreshold,
         boolean lowStock,

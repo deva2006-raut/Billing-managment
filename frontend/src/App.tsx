@@ -1,15 +1,19 @@
-import { BarChart3, FileText, ShoppingCart, Sparkles } from 'lucide-react';
+import { BarChart3, Sparkles } from 'lucide-react';
 import { Route, Routes } from 'react-router-dom';
 import { GuestRoute } from './components/auth/GuestRoute';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { CategoriesPage } from './pages/CategoriesPage';
+import { CustomersPage } from './pages/CustomersPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { InventoryPage } from './pages/InventoryPage';
+import { InvoicesPage } from './pages/InvoicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { PaymentsPage } from './pages/PaymentsPage';
+import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -24,30 +28,10 @@ function ProtectedShellRoutes() {
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/inventory" element={<InventoryPage />} />
-            <Route
-              path="/sales"
-              element={
-                <ModulePlaceholderPage
-                  title="Sales & POS"
-                  subtitle="Multi-item checkout with transactional inventory locking"
-                  phaseLabel="Planned: Phase 3"
-                  description="Multi-line sales cart and atomic billing will arrive in Phase 3."
-                  icon={<ShoppingCart className="h-6 w-6" />}
-                />
-              }
-            />
-            <Route
-              path="/invoices"
-              element={
-                <ModulePlaceholderPage
-                  title="Bills & Invoices"
-                  subtitle="Immutable invoice snapshots and server-generated PDF exports"
-                  phaseLabel="Planned: Phase 3"
-                  description="Sequential invoice numbering and PDF generation will be added in Phase 3."
-                  icon={<FileText className="h-6 w-6" />}
-                />
-              }
-            />
+            <Route path="/customers" element={<CustomersPage />} />
+            <Route path="/sales" element={<PosPage />} />
+            <Route path="/invoices" element={<InvoicesPage />} />
+            <Route path="/payments" element={<PaymentsPage />} />
             <Route
               path="/reports"
               element={
