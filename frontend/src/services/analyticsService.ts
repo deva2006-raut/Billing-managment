@@ -503,5 +503,5 @@ export async function downloadAnalyticsExport(
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.URL.revokeObjectURL(blobUrl);
+  window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
 }

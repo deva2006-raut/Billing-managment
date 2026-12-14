@@ -17,7 +17,10 @@ def verify_internal_service_key(
             detail="Internal service authentication is not configured.",
         )
 
-    if not x_internal_service_key or not hmac.compare_digest(x_internal_service_key, configured_key):
+    if not x_internal_service_key or not hmac.compare_digest(
+        x_internal_service_key.encode("utf-8"),
+        configured_key.encode("utf-8"),
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing internal service credentials.",

@@ -146,7 +146,11 @@ public class ReportPdfGenerator {
     }
 
     private String escapePdfText(String text) {
-        return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)");
+        return text.replace("\r", " ")
+                .replace("\n", " ")
+                .replace("\\", "\\\\")
+                .replace("(", "\\(")
+                .replace(")", "\\)");
     }
 
     private String truncate(String text, int maxLen) {

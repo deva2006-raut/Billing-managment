@@ -152,7 +152,12 @@ def _predict_product_demand(
         )
 
     risk_order = {"OUT_OF_STOCK": 0, "HIGH": 1, "MEDIUM": 2, "INSUFFICIENT_DATA": 3, "LOW": 4}
-    predictions.sort(key=lambda p: (risk_order[p.low_stock_risk], p.estimated_days_to_stockout or 9999.0))
+    predictions.sort(
+        key=lambda p: (
+            risk_order[p.low_stock_risk],
+            p.estimated_days_to_stockout if p.estimated_days_to_stockout is not None else 9999.0,
+        )
+    )
     return predictions
 
 

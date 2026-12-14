@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { fetchBackendHealth, type BackendHealth } from '../../services/healthService';
 import type { ServiceState } from '../ui/StatusIndicator';
 import { NAV_ITEMS, Sidebar } from './Sidebar';
@@ -17,6 +18,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const { user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [health, setHealth] = useState<BackendHealth | null>(null);
   const [healthState, setHealthState] = useState<ServiceState>('checking');
@@ -68,7 +70,7 @@ export function AppShell({ children }: AppShellProps) {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
+          <div key={user?.activeBusinessId ?? 'no-biz'} className="mx-auto max-w-7xl">
             {children({
               health,
               state: healthState,

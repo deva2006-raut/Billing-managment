@@ -1,4 +1,7 @@
-export function formatCurrency(amount: number, currencyCode = 'USD'): string {
+export function formatCurrency(amount: number | null | undefined, currencyCode = 'USD'): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+    return '—';
+  }
   try {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -9,6 +12,14 @@ export function formatCurrency(amount: number, currencyCode = 'USD'): string {
   } catch {
     return `$${amount.toFixed(2)}`;
   }
+}
+
+export function getLocalTodayIso(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 export function formatDateTime(iso: string | null | undefined): string {

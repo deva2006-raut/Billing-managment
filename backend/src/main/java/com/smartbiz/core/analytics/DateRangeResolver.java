@@ -108,7 +108,7 @@ public class DateRangeResolver {
         return preset;
     }
 
-    private ZoneId resolveZone(String timezoneRaw) {
+    public ZoneId resolveZone(String timezoneRaw) {
         if (timezoneRaw == null || timezoneRaw.isBlank()) {
             return ZoneId.of("UTC");
         }
@@ -135,6 +135,6 @@ public class DateRangeResolver {
     }
 
     private Instant endOfDayInstant(LocalDate date, ZoneId zoneId) {
-        return date.plusDays(1).atStartOfDay(zoneId).toInstant().minusNanos(1);
+        return date.plusDays(1).atStartOfDay(zoneId).toInstant().minus(1, ChronoUnit.MICROS);
     }
 }

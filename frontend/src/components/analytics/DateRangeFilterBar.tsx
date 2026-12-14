@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../ui/Button';
+import { getLocalTodayIso } from '../../lib/formatters';
 import type { DateRangeParams, DateRangePreset } from '../../services/analyticsService';
 
 interface DateRangeFilterBarProps {
@@ -26,7 +27,7 @@ export function DateRangeFilterBar({ value, onChange }: DateRangeFilterBarProps)
     if (preset !== 'CUSTOM') {
       onChange({ preset });
     } else {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalTodayIso();
       const nextFrom = fromInput || today;
       const nextTo = toInput || today;
       setFromInput(nextFrom);

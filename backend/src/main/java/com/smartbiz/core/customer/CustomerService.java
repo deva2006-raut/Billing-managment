@@ -7,6 +7,7 @@ import com.smartbiz.core.customer.dto.CreateCustomerRequest;
 import com.smartbiz.core.customer.dto.CustomerResponse;
 import com.smartbiz.core.customer.dto.UpdateCustomerRequest;
 import com.smartbiz.core.domain.model.Customer;
+import com.smartbiz.core.domain.model.Role;
 import com.smartbiz.core.domain.repository.CustomerRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,8 +111,24 @@ public class CustomerService {
 
     @Transactional
     public CustomerResponse updateCustomer(UUID businessId, UUID customerId, UpdateCustomerRequest request) {
+        return updateCustomer(businessId, customerId, Role.OWNER, request);
+    }
+
+    @Transactional
+    public CustomerResponse updateCustomer(
+            UUID businessId,
+            UUID customerId,
+            Role actorRole,
+            UpdateCustomerRequest request
+    ) {
         Customer customer = customerRepository.findByIdAndBusinessId(customerId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found."));
+
+        if (request.active() != null
+                && !request.active().equals(customer.isActive())
+                && actorRole == Role.STAFF) {
+            throw new AccessDeniedException("Only OWNER or ADMIN can activate or deactivate customers.");
+        }
 
         String email = normalizeLower(request.email());
         String phone = trimToNull(request.phone());

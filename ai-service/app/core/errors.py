@@ -39,7 +39,16 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-        logger.warning("Validation error on %s: %s", request.url.path, exc.errors())
+        # Strip non-serializable ctx objects (e.g. ValueError instances) and rejected input values.
+        sanitized_errors = [
+            {
+                "loc": list(err.get("loc", ())),
+                "msg": str(err.get("msg", "Invalid value")),
+                "type": str(err.get("type", "value_error")),
+            }
+            for err in exc.errors()
+        ]
+        logger.warning("Validation error on %s: %s", request.url.path, sanitized_errors)
         return JSONResponse(
             status_code=422,
             content=_problem_payload(
@@ -47,7 +56,7 @@ def register_exception_handlers(app: FastAPI) -> None:
                 title="Validation Error",
                 detail="Request validation failed.",
                 instance=str(request.url.path),
-                errors=list(exc.errors()),
+                errors=sanitized_errors,
             ),
         )
 

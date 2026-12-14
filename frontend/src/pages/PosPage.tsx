@@ -182,6 +182,8 @@ export function PosPage() {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
+  const round2 = (n: number) => Math.round((n + 1e-9) * 100) / 100;
+
   const previewTotals = useMemo(() => {
     let grossSubtotal = 0;
     let totalLineDiscounts = 0;
@@ -191,47 +193,55 @@ export function PosPage() {
 
     const invDiscount = canDiscount ? Math.max(0, Number(invoiceDiscount) || 0) : 0;
     const netLines = cart.map((item) => {
-      const gross = item.product.sellingPrice * item.quantity;
-      const lineDisc = canDiscount ? Math.min(gross, item.discountAmount) : 0;
-      grossSubtotal += gross;
-      totalLineDiscounts += lineDisc;
-      return { item, net: Math.max(0, gross - lineDisc) };
+      const gross = round2(item.product.sellingPrice * item.quantity);
+      const lineDisc = canDiscount ? Math.min(gross, round2(item.discountAmount)) : 0;
+      grossSubtotal = round2(grossSubtotal + gross);
+      totalLineDiscounts = round2(totalLineDiscounts + lineDisc);
+      return { item, net: Math.max(0, round2(gross - lineDisc)) };
     });
 
-    const netSum = netLines.reduce((acc, l) => acc + l.net, 0);
-    const boundedInvDiscount = Math.min(netSum, invDiscount);
+    const netSum = round2(netLines.reduce((acc, l) => acc + l.net, 0));
+    const boundedInvDiscount = Math.min(netSum, round2(invDiscount));
 
-    for (const entry of netLines) {
-      const share = netSum > 0 ? (boundedInvDiscount * entry.net) / netSum : 0;
-      const discounted = Math.max(0, entry.net - share);
+    let remainingInvDisc = boundedInvDiscount;
+    for (let i = 0; i < netLines.length; i++) {
+      const entry = netLines[i];
+      let share = netSum > 0 ? round2((boundedInvDiscount * entry.net) / netSum) : 0;
+      share = Math.min(share, entry.net, remainingInvDisc);
+      if (i === netLines.length - 1) {
+        share = Math.min(entry.net, remainingInvDisc);
+      }
+      remainingInvDisc = Math.max(0, round2(remainingInvDisc - share));
+
+      const discounted = Math.max(0, round2(entry.net - share));
       const rate = entry.item.product.taxRatePercent ?? 0;
       const inclusive = Boolean(entry.item.product.taxInclusive);
 
       if (rate > 0) {
         if (inclusive) {
-          const taxable = discounted / (1 + rate / 100);
-          const tax = discounted - taxable;
-          totalTaxable += taxable;
-          totalTax += tax;
-          grandTotal += discounted;
+          const taxable = round2(discounted / (1 + rate / 100));
+          const tax = round2(discounted - taxable);
+          totalTaxable = round2(totalTaxable + taxable);
+          totalTax = round2(totalTax + tax);
+          grandTotal = round2(grandTotal + discounted);
         } else {
-          const tax = (discounted * rate) / 100;
-          totalTaxable += discounted;
-          totalTax += tax;
-          grandTotal += discounted + tax;
+          const tax = round2((discounted * rate) / 100);
+          totalTaxable = round2(totalTaxable + discounted);
+          totalTax = round2(totalTax + tax);
+          grandTotal = round2(grandTotal + discounted + tax);
         }
       } else {
-        totalTaxable += discounted;
-        grandTotal += discounted;
+        totalTaxable = round2(totalTaxable + discounted);
+        grandTotal = round2(grandTotal + discounted);
       }
     }
 
     return {
-      grossSubtotal: Math.round(grossSubtotal * 100) / 100,
-      discount: Math.round((totalLineDiscounts + boundedInvDiscount) * 100) / 100,
-      taxable: Math.round(totalTaxable * 100) / 100,
-      tax: Math.round(totalTax * 100) / 100,
-      grandTotal: Math.round(grandTotal * 100) / 100,
+      grossSubtotal,
+      discount: round2(totalLineDiscounts + boundedInvDiscount),
+      taxable: totalTaxable,
+      tax: totalTax,
+      grandTotal,
     };
   }, [cart, invoiceDiscount, canDiscount]);
 
@@ -276,11 +286,14 @@ export function PosPage() {
     try {
       const created = await posCheckout({
         customerId: selectedCustomerId || null,
-        items: cart.map((item) => ({
-          productId: item.product.id,
-          quantity: item.quantity,
-          discountAmount: canDiscount ? item.discountAmount : 0,
-        })),
+        items: cart.map((item) => {
+          const gross = round2(item.product.sellingPrice * item.quantity);
+          return {
+            productId: item.product.id,
+            quantity: item.quantity,
+            discountAmount: canDiscount ? Math.min(gross, Math.max(0, round2(item.discountAmount))) : 0,
+          };
+        }),
         discountAmount: canDiscount ? Math.max(0, Number(invoiceDiscount) || 0) : 0,
         supplyStateCode: supplyStateCode.trim().toUpperCase() || undefined,
         idempotencyKey,
@@ -338,9 +351,19 @@ export function PosPage() {
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
-                onClick={() =>
-                  void downloadInvoicePdf(completedInvoice.id, completedInvoice.invoiceNumber)
-                }
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      await downloadInvoicePdf(completedInvoice.id, completedInvoice.invoiceNumber);
+                    } catch (err) {
+                      showToast({
+                        tone: 'error',
+                        title: 'PDF download failed',
+                        description: extractErrorMessage(err, 'Unable to download invoice PDF.'),
+                      });
+                    }
+                  })();
+                }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 Download PDF
@@ -709,7 +732,7 @@ export function PosPage() {
                         <option value="BANK_TRANSFER">Bank Transfer</option>
                       </select>
 
-                      {paymentMode === 'PARTIAL' ? (
+                      {paymentMode === 'PARTIAL' && (
                         <input
                           type="number"
                           step="0.01"
@@ -720,16 +743,17 @@ export function PosPage() {
                           aria-label="Partial payment amount"
                           className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                         />
-                      ) : (
-                        <input
-                          type="text"
-                          value={paymentRef}
-                          onChange={(e) => setPaymentRef(e.target.value)}
-                          placeholder="Ref # (optional)"
-                          aria-label="Payment reference"
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
-                        />
                       )}
+                      <input
+                        type="text"
+                        value={paymentRef}
+                        onChange={(e) => setPaymentRef(e.target.value)}
+                        placeholder="Ref # (optional)"
+                        aria-label="Payment reference"
+                        className={`rounded-lg border border-slate-300 px-3 py-1.5 text-sm ${
+                          paymentMode === 'PARTIAL' ? 'sm:col-span-2' : ''
+                        }`}
+                      />
                     </div>
                   )}
 

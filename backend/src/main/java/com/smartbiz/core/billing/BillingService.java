@@ -372,7 +372,7 @@ public class BillingService {
     ) {
         Map<UUID, Integer> totalRequestedByProduct = new HashMap<>();
         for (CheckoutLineItemRequest item : items) {
-            totalRequestedByProduct.merge(item.productId(), item.quantity(), Integer::sum);
+            totalRequestedByProduct.merge(item.productId(), item.quantity(), BillingService::safeAddQuantity);
         }
 
         List<UUID> sortedIds = totalRequestedByProduct.keySet().stream()
@@ -426,7 +426,7 @@ public class BillingService {
     ) {
         Map<UUID, Integer> qtyByProduct = new HashMap<>();
         for (InvoiceItem item : items) {
-            qtyByProduct.merge(item.getProductId(), item.getQuantity(), Integer::sum);
+            qtyByProduct.merge(item.getProductId(), item.getQuantity(), BillingService::safeAddQuantity);
         }
 
         List<UUID> sortedIds = qtyByProduct.keySet().stream()
@@ -468,7 +468,7 @@ public class BillingService {
     ) {
         Map<UUID, Integer> qtyByProduct = new HashMap<>();
         for (InvoiceItem item : items) {
-            qtyByProduct.merge(item.getProductId(), item.getQuantity(), Integer::sum);
+            qtyByProduct.merge(item.getProductId(), item.getQuantity(), BillingService::safeAddQuantity);
         }
 
         List<UUID> sortedIds = qtyByProduct.keySet().stream()
@@ -669,6 +669,14 @@ public class BillingService {
         }
         return userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getFullName));
+    }
+
+    private static int safeAddQuantity(int a, int b) {
+        try {
+            return Math.addExact(a, b);
+        } catch (ArithmeticException ex) {
+            throw new BadRequestException("Requested product quantity exceeds maximum supported total.");
+        }
     }
 
     private String trimToNull(String value) {

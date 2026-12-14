@@ -21,5 +21,7 @@ public interface BusinessMembershipRepository extends JpaRepository<BusinessMemb
 
     Optional<BusinessMembership> findByIdAndBusinessId(UUID id, UUID businessId);
 
+    Optional<BusinessMembership> findByUserIdAndBusinessId(UUID userId, UUID businessId);
+
     boolean existsByUserIdAndBusinessIdAndActiveTrue(UUID userId, UUID businessId);
 }

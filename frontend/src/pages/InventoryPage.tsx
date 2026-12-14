@@ -218,9 +218,11 @@ export function InventoryPage() {
               <p className="mt-1 text-2xl font-semibold text-slate-900">
                 {formatCurrency(overview.totalSellingValue, currencyCode)}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Cost: {formatCurrency(overview.totalCostValue, currencyCode)}
-              </p>
+              {canAdjust && overview.totalCostValue != null && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Cost: {formatCurrency(overview.totalCostValue, currencyCode)}
+                </p>
+              )}
             </CardBody>
           </Card>
         </div>

@@ -1,5 +1,7 @@
 import { LogOut, Menu } from 'lucide-react';
+import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { extractErrorMessage } from '../../lib/formatters';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { StatusIndicator, type ServiceState } from '../ui/StatusIndicator';
@@ -13,6 +15,23 @@ interface TopbarProps {
 
 export function Topbar({ title, backendState, backendLabel, onOpenMobile }: TopbarProps) {
   const { user, switchBusiness, logout } = useAuth();
+  const [isSwitching, setIsSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+
+  const handleBusinessChange = async (businessId: string) => {
+    if (!businessId || businessId === user?.activeBusinessId || isSwitching) {
+      return;
+    }
+    setIsSwitching(true);
+    setSwitchError(null);
+    try {
+      await switchBusiness(businessId);
+    } catch (err) {
+      setSwitchError(extractErrorMessage(err, 'Unable to switch active business workspace.'));
+    } finally {
+      setIsSwitching(false);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
@@ -31,18 +50,20 @@ export function Topbar({ title, backendState, backendLabel, onOpenMobile }: Topb
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        {switchError && (
+          <span role="alert" className="hidden text-xs font-medium text-rose-600 sm:inline">
+            {switchError}
+          </span>
+        )}
         <StatusIndicator label={backendLabel} state={backendState} />
 
         {user && user.memberships.length > 0 && (
           <select
             aria-label="Active business workspace"
             value={user.activeBusinessId ?? ''}
-            onChange={(e) => {
-              if (e.target.value) {
-                void switchBusiness(e.target.value);
-              }
-            }}
-            className="hidden rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-500 focus:outline-none md:block"
+            disabled={isSwitching}
+            onChange={(e) => void handleBusinessChange(e.target.value)}
+            className="max-w-[140px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-500 focus:outline-none disabled:opacity-60 sm:max-w-xs"
           >
             {user.memberships.map((m) => (
               <option key={m.businessId} value={m.businessId}>

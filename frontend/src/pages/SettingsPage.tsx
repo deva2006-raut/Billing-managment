@@ -28,6 +28,8 @@ export function SettingsPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isAddingMember, setIsAddingMember] = useState(false);
+  const [updatingMembershipId, setUpdatingMembershipId] = useState<string | null>(null);
 
   const loadWorkspace = useCallback(async () => {
     if (!businessId) return;
@@ -56,7 +58,8 @@ export function SettingsPage() {
 
   async function handleAddMember(e: FormEvent) {
     e.preventDefault();
-    if (!businessId) return;
+    if (!businessId || isAddingMember) return;
+    setIsAddingMember(true);
     setError(null);
     setStatusMessage(null);
     try {
@@ -66,11 +69,14 @@ export function SettingsPage() {
       await loadWorkspace();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to add member.');
+    } finally {
+      setIsAddingMember(false);
     }
   }
 
   async function handleRoleChange(membershipId: string, role: Role) {
-    if (!businessId) return;
+    if (!businessId || updatingMembershipId) return;
+    setUpdatingMembershipId(membershipId);
     setError(null);
     setStatusMessage(null);
     try {
@@ -79,6 +85,8 @@ export function SettingsPage() {
       await loadWorkspace();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to update role.');
+    } finally {
+      setUpdatingMembershipId(null);
     }
   }
 
@@ -208,9 +216,9 @@ export function SettingsPage() {
                   {isOwner && <option value="OWNER">OWNER</option>}
                 </select>
               </div>
-              <Button type="submit">
+              <Button type="submit" disabled={isAddingMember}>
                 <UserPlus className="h-4 w-4" />
-                <span>Add Member</span>
+                <span>{isAddingMember ? 'Adding...' : 'Add Member'}</span>
               </Button>
             </form>
           )}
@@ -240,8 +248,9 @@ export function SettingsPage() {
                         <select
                           aria-label={`Role for ${m.email}`}
                           value={m.role}
+                          disabled={updatingMembershipId === m.membershipId}
                           onChange={(e) => void handleRoleChange(m.membershipId, e.target.value as Role)}
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
+                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 disabled:opacity-60"
                         >
                           <option value="OWNER">OWNER</option>
                           <option value="ADMIN">ADMIN</option>

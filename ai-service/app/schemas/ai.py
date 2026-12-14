@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class DailyMetricPoint(BaseModel):
     """Daily business-level aggregated sales and expense record (no customer PII)."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     metric_date: date
     net_revenue: float = Field(ge=0)
@@ -20,7 +20,7 @@ class DailyMetricPoint(BaseModel):
 class ProductDemandInput(BaseModel):
     """Aggregated product inventory and unit sales summary (no customer PII)."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     product_ref: str = Field(min_length=1, max_length=64)
     sku: str = Field(min_length=1, max_length=64)
@@ -34,7 +34,7 @@ class ProductDemandInput(BaseModel):
 class ForecastRequest(BaseModel):
     """Validated payload sent by Spring Boot for sales and demand forecasting."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     business_ref: str = Field(min_length=1, max_length=64)
     currency_code: str = Field(default="USD", min_length=3, max_length=3)
@@ -56,7 +56,7 @@ class ForecastRequest(BaseModel):
 class InsightsRequest(BaseModel):
     """Validated payload sent by Spring Boot for trend, anomaly, and business insights."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     business_ref: str = Field(min_length=1, max_length=64)
     currency_code: str = Field(default="USD", min_length=3, max_length=3)

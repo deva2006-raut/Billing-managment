@@ -82,7 +82,12 @@ export function InventoryOperationModal({
       return;
     }
 
-    const parsedQty = Number(quantityValue);
+    const trimmedQty = quantityValue.trim();
+    if (!trimmedQty) {
+      setFormError('Quantity is required.');
+      return;
+    }
+    const parsedQty = Number(trimmedQty);
     if (!Number.isInteger(parsedQty)) {
       setFormError('Quantity must be a whole number.');
       return;

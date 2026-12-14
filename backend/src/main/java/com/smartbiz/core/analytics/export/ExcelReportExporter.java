@@ -83,7 +83,7 @@ public class ExcelReportExporter {
                 sb.append("<c r=\"").append(cellRef).append("\" s=\"").append(styleIndex)
                         .append("\" t=\"n\"><v>").append(num).append("</v></c>");
             } else {
-                String text = val == null ? "" : String.valueOf(val);
+                String text = sanitizeSpreadsheetText(val == null ? "" : String.valueOf(val));
                 sb.append("<c r=\"").append(cellRef).append("\" s=\"").append(styleIndex)
                         .append("\" t=\"inlineStr\"><is><t xml:space=\"preserve\">")
                         .append(escapeXml(text))
@@ -92,6 +92,16 @@ public class ExcelReportExporter {
         }
         sb.append("</row>");
         return sb.toString();
+    }
+
+    private String sanitizeSpreadsheetText(String text) {
+        if (text.isEmpty()) {
+            return text;
+        }
+        char first = text.charAt(0);
+        boolean dangerous = first == '=' || first == '+' || first == '@' || first == '\t' || first == '\r'
+                || (first == '-' && !text.matches("^-\\$?[0-9][0-9,]*(\\.[0-9]+)?%?$"));
+        return dangerous ? "'" + text : text;
     }
 
     private String columnName(int zeroBasedCol) {

@@ -3,6 +3,7 @@ package com.smartbiz.core.common;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 public final class DateFilterUtils {
 
@@ -19,7 +20,7 @@ public final class DateFilterUtils {
                 LocalDate date = LocalDate.parse(trimmed);
                 return startOfDay
                         ? date.atStartOfDay().toInstant(ZoneOffset.UTC)
-                        : date.plusDays(1).atStartOfDay().minusNanos(1).toInstant(ZoneOffset.UTC);
+                        : date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC).minus(1, ChronoUnit.MICROS);
             }
             return Instant.parse(trimmed);
         } catch (Exception ex) {

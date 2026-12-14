@@ -8,7 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { PaginationBar } from '../components/ui/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { extractErrorMessage, formatCurrency, formatDateTime } from '../lib/formatters';
+import { extractErrorMessage, formatCurrency, formatDateTime, getLocalTodayIso } from '../lib/formatters';
 import type { PageResponse } from '../services/categoryService';
 import {
   cancelExpense,
@@ -48,7 +48,7 @@ export function ExpensesPage({ embedded = false, onExpenseMutated }: ExpensesPag
   const [categoryInput, setCategoryInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
   const [amountInput, setAmountInput] = useState('');
-  const [incurredOnInput, setIncurredOnInput] = useState(() => new Date().toISOString().slice(0, 10));
+  const [incurredOnInput, setIncurredOnInput] = useState(() => getLocalTodayIso());
   const [notesInput, setNotesInput] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -99,7 +99,7 @@ export function ExpensesPage({ embedded = false, onExpenseMutated }: ExpensesPag
     setCategoryInput('');
     setTitleInput('');
     setAmountInput('');
-    setIncurredOnInput(new Date().toISOString().slice(0, 10));
+    setIncurredOnInput(getLocalTodayIso());
     setNotesInput('');
     setFormError(null);
     setFormOpen(true);

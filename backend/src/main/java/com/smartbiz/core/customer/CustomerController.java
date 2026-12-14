@@ -99,7 +99,9 @@ public class CustomerController {
             @Valid @RequestBody UpdateCustomerRequest request
     ) {
         BusinessMembership membership = accessGuard.requireActiveBusiness(principal);
-        return ResponseEntity.ok(customerService.updateCustomer(membership.getBusiness().getId(), id, request));
+        return ResponseEntity.ok(
+                customerService.updateCustomer(membership.getBusiness().getId(), id, membership.getRole(), request)
+        );
     }
 
     @DeleteMapping("/{id}")

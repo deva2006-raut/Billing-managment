@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Attaches an X-Request-Id correlation identifier to MDC and response headers
@@ -25,6 +26,7 @@ public class LoggingFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingFilter.class);
     private static final String REQUEST_ID_HEADER = "X-Request-Id";
+    private static final Pattern SAFE_REQUEST_ID = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
 
     @Override
     protected void doFilterInternal(
@@ -32,10 +34,10 @@ public class LoggingFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        String requestId = request.getHeader(REQUEST_ID_HEADER);
-        if (requestId == null || requestId.isBlank()) {
-            requestId = UUID.randomUUID().toString();
-        }
+        String rawHeader = request.getHeader(REQUEST_ID_HEADER);
+        String requestId = (rawHeader != null && SAFE_REQUEST_ID.matcher(rawHeader.trim()).matches())
+                ? rawHeader.trim()
+                : UUID.randomUUID().toString();
 
         long startNanos = System.nanoTime();
         MDC.put("requestId", requestId);

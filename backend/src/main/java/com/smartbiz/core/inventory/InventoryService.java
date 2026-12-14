@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -333,7 +334,7 @@ public class InventoryService {
             if (trimmed.length() == 10) {
                 LocalDate date = LocalDate.parse(trimmed);
                 return endOfDay
-                        ? date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minusNanos(1)
+                        ? date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minus(1, ChronoUnit.MICROS)
                         : date.atStartOfDay(ZoneOffset.UTC).toInstant();
             }
             return Instant.parse(trimmed);

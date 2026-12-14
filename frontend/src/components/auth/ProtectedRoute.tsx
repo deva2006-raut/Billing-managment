@@ -22,7 +22,13 @@ export function ProtectedRoute({ children, requireBusiness = true }: ProtectedRo
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
   }
 
   if (requireBusiness && !user.activeBusinessId) {

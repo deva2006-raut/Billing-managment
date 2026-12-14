@@ -1,5 +1,5 @@
 import { Ban, CheckCircle, CreditCard, Download, Printer, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -53,6 +53,17 @@ export function InvoiceDetailModal({
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [isWorking, setIsWorking] = useState(false);
+
+  useEffect(() => {
+    setPaymentOpen(false);
+    setPayAmount('');
+    setPayMethod('CASH');
+    setPayRef('');
+    setPayNotes('');
+    setCancelOpen(false);
+    setCancelReason('');
+    setActionError(null);
+  }, [invoice?.id]);
 
   if (!invoice) {
     return null;

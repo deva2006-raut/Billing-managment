@@ -159,7 +159,9 @@ public class ReportExportService {
             String tz
     ) {
         Business business = analyticsService.loadBusiness(businessId);
-        GstAnalyticsResponse gst = analyticsService.getGstAnalytics(businessId, preset, from, to, tz, 0, 100);
+        GstAnalyticsResponse gst = analyticsService.getGstAnalytics(businessId, preset, from, to, tz, 0, 10_000);
+        java.time.ZoneId reportZone = dateRangeResolver.resolveZone(tz);
+        DateTimeFormatter issuedFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(reportZone);
         String subtitle = buildSubtitle(business, gst.period().fromDate().toString(),
                 gst.period().toDate().toString(), gst.period().timezone());
 
@@ -176,7 +178,7 @@ public class ReportExportService {
         List<List<Object>> rows = gst.invoices().content().stream()
                 .map(r -> List.<Object>of(
                         r.invoiceNumber(),
-                        TS_FMT.format(r.issuedAt()),
+                        issuedFormatter.format(r.issuedAt()),
                         r.customerName(),
                         r.supplyType(),
                         r.taxableAmount(),
@@ -374,7 +376,7 @@ public class ReportExportService {
             String to,
             String tz
     ) {
-        return inventoryCustomerAnalyticsService.getCustomerAnalytics(businessId, preset, from, to, tz, 0, 100);
+        return inventoryCustomerAnalyticsService.getCustomerAnalytics(businessId, preset, from, to, tz, 0, 10_000);
     }
 
     private String buildSubtitle(Business business, String from, String to, String tz) {

@@ -20,26 +20,20 @@ import java.util.List;
 @Component
 public class InvoicePdfGenerator {
 
+    private static final int LINES_PER_PAGE = 48;
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
     public byte[] render(Invoice invoice, List<InvoiceItem> items) {
-        List<String> lines = buildInvoiceLines(invoice, items);
-
-        StringBuilder contentStream = new StringBuilder();
-        contentStream.append("BT\n");
-        contentStream.append("/F1 10 Tf\n");
-        int y = 760;
-        for (int i = 0; i < lines.size() && y >= 48; i++) {
-            String line = lines.get(i);
-            contentStream.append("1 0 0 1 42 ").append(y).append(" Tm\n");
-            contentStream.append("(").append(escapePdfText(line)).append(") Tj\n");
-            y -= 14;
+        List<String> allLines = buildInvoiceLines(invoice, items);
+        List<List<String>> pages = new ArrayList<>();
+        for (int i = 0; i < allLines.size(); i += LINES_PER_PAGE) {
+            pages.add(allLines.subList(i, Math.min(i + LINES_PER_PAGE, allLines.size())));
         }
-        contentStream.append("ET\n");
-
-        byte[] streamBytes = contentStream.toString().getBytes(StandardCharsets.ISO_8859_1);
-        return assembleSinglePagePdf(streamBytes);
+        if (pages.isEmpty()) {
+            pages.add(List.of("SMARTBIZ TAX INVOICE", "No lines."));
+        }
+        return assembleMultiPagePdf(pages);
     }
 
     private List<String> buildInvoiceLines(Invoice invoice, List<InvoiceItem> items) {
@@ -111,39 +105,73 @@ public class InvoicePdfGenerator {
         return lines;
     }
 
-    private byte[] assembleSinglePagePdf(byte[] streamBytes) {
+    private byte[] assembleMultiPagePdf(List<List<String>> pages) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         List<Integer> offsets = new ArrayList<>();
 
         writeAscii(out, "%PDF-1.4\n");
 
+        int pageCount = pages.size();
+        int fontObjId = 3;
+        int firstPageObjId = 4;
+
         offsets.add(out.size());
         writeAscii(out, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
 
+        StringBuilder kids = new StringBuilder("[");
+        for (int p = 0; p < pageCount; p++) {
+            kids.append(firstPageObjId + (p * 2)).append(" 0 R ");
+        }
+        kids.append("]");
         offsets.add(out.size());
-        writeAscii(out, "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+        writeAscii(out, "2 0 obj\n<< /Type /Pages /Kids " + kids + " /Count " + pageCount + " >>\nendobj\n");
 
         offsets.add(out.size());
-        writeAscii(out, "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                + "/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
+        writeAscii(out, fontObjId + " 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n");
 
-        offsets.add(out.size());
-        writeAscii(out, "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n");
+        for (int p = 0; p < pageCount; p++) {
+            int pageObjId = firstPageObjId + (p * 2);
+            int contentObjId = pageObjId + 1;
 
-        offsets.add(out.size());
-        writeAscii(out, "5 0 obj\n<< /Length " + streamBytes.length + " >>\nstream\n");
-        out.writeBytes(streamBytes);
-        writeAscii(out, "\nendstream\nendobj\n");
+            offsets.add(out.size());
+            writeAscii(out, pageObjId + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+                    + "/Resources << /Font << /F1 " + fontObjId + " 0 R >> >> /Contents "
+                    + contentObjId + " 0 R >>\nendobj\n");
 
+            byte[] streamBytes = buildPageStream(pages.get(p), p + 1, pageCount);
+            offsets.add(out.size());
+            writeAscii(out, contentObjId + " 0 obj\n<< /Length " + streamBytes.length + " >>\nstream\n");
+            out.writeBytes(streamBytes);
+            writeAscii(out, "\nendstream\nendobj\n");
+        }
+
+        int totalObjects = offsets.size() + 1;
         int xrefStart = out.size();
-        writeAscii(out, "xref\n0 6\n");
+        writeAscii(out, "xref\n0 " + totalObjects + "\n");
         writeAscii(out, "0000000000 65535 f \n");
         for (int offset : offsets) {
             writeAscii(out, String.format("%010d 00000 n \n", offset));
         }
 
-        writeAscii(out, "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + xrefStart + "\n%%EOF\n");
+        writeAscii(out, "trailer\n<< /Size " + totalObjects + " /Root 1 0 R >>\nstartxref\n" + xrefStart + "\n%%EOF\n");
         return out.toByteArray();
+    }
+
+    private byte[] buildPageStream(List<String> lines, int pageNum, int totalPages) {
+        StringBuilder contentStream = new StringBuilder();
+        contentStream.append("BT\n/F1 10 Tf\n");
+        int y = 760;
+        for (String line : lines) {
+            contentStream.append("1 0 0 1 42 ").append(y).append(" Tm\n");
+            contentStream.append("(").append(escapePdfText(line)).append(") Tj\n");
+            y -= 14;
+        }
+        if (totalPages > 1) {
+            contentStream.append("1 0 0 1 42 28 Tm\n");
+            contentStream.append("(Page ").append(pageNum).append(" of ").append(totalPages).append(") Tj\n");
+        }
+        contentStream.append("ET\n");
+        return contentStream.toString().getBytes(StandardCharsets.ISO_8859_1);
     }
 
     private void writeAscii(ByteArrayOutputStream out, String text) {
@@ -151,7 +179,8 @@ public class InvoicePdfGenerator {
     }
 
     private String escapePdfText(String text) {
-        return text
+        String sanitized = text.replace("\r", " ").replace("\n", " ");
+        return sanitized
                 .replace("\\", "\\\\")
                 .replace("(", "\\(")
                 .replace(")", "\\)");

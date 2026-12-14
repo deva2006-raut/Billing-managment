@@ -176,9 +176,17 @@ class CustomerIntegrationTest {
 
         String custId = objectMapper.readTree(staffCreated.getResponse().getContentAsString()).get("id").asText();
 
-        // STAFF cannot deactivate customer -> 403 Forbidden
+        // STAFF cannot deactivate customer -> 403 Forbidden (via DELETE or PUT active flag bypass)
         mockMvc.perform(delete("/api/v1/customers/" + custId)
                         .header("Authorization", "Bearer " + staffToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/v1/customers/" + custId)
+                        .header("Authorization", "Bearer " + staffToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Walk-in Regular", "active": false}
+                                """))
                 .andExpect(status().isForbidden());
 
         // Business B cannot read, update, deactivate, or view purchase history of Business A's customer -> 404

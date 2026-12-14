@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../context/AuthContext';
 import { ToastProvider } from '../context/ToastContext';
 import { setAccessToken } from '../lib/apiClient';
+import { formatCurrency } from '../lib/formatters';
+import { InventoryOperationModal } from '../components/inventory/InventoryOperationModal';
+import { Sidebar } from '../components/layout/Sidebar';
 import { AiInsightsPage } from '../pages/AiInsightsPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ExpensesPage } from '../pages/ExpensesPage';
@@ -11,6 +14,7 @@ import { ReportsPage } from '../pages/ReportsPage';
 import * as analyticsService from '../services/analyticsService';
 import * as authService from '../services/authService';
 import * as expenseService from '../services/expenseService';
+import * as inventoryService from '../services/inventoryService';
 
 function buildAuth(role: 'OWNER' | 'ADMIN' | 'STAFF'): authService.AuthResponse {
   return {
@@ -581,5 +585,61 @@ describe('SmartBiz Phase 5 Milestone 4 Pages', () => {
     await waitFor(() => {
       expect(screen.getByText(/Owner or Admin Access Required/i)).toBeInTheDocument();
     });
+  });
+
+  it('guards formatCurrency, blocks blank inventory adjustments, and hides AI Insights link from STAFF', async () => {
+    expect(formatCurrency(null)).toBe('—');
+    expect(formatCurrency(undefined)).toBe('—');
+    expect(formatCurrency(Number.NaN)).toBe('—');
+    expect(formatCurrency(42.5, 'INVALID')).toBe('$42.50');
+
+    const adjustSpy = vi.spyOn(inventoryService, 'recordStockAdjustment');
+    const onCompleted = vi.fn();
+    renderWithProviders(
+      <InventoryOperationModal
+        mode="ADJUSTMENT"
+        products={[
+          {
+            id: 'prod-1',
+            categoryId: null,
+            categoryName: null,
+            name: 'Sample Item',
+            description: null,
+            sku: 'SMP-1',
+            barcode: null,
+            costPrice: 10,
+            sellingPrice: 20,
+            taxRatePercent: 0,
+            taxInclusive: false,
+            stockQuantity: 15,
+            lowStockThreshold: 3,
+            lowStock: false,
+            unit: 'PCS',
+            active: true,
+            createdAt: '2026-12-10T10:00:00Z',
+            updatedAt: '2026-12-10T10:00:00Z',
+          },
+        ]}
+        preselectedProductId="prod-1"
+        onClose={vi.fn()}
+        onCompleted={onCompleted}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/New Exact Stock Quantity/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/Reason/i), { target: { value: 'Physical count' } });
+    fireEvent.click(screen.getByRole('button', { name: /Apply Adjustment/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Quantity is required.')).toBeInTheDocument();
+    });
+    expect(adjustSpy).not.toHaveBeenCalled();
+
+    vi.spyOn(authService, 'refreshAuthSession').mockResolvedValue(buildAuth('STAFF'));
+    renderWithProviders(<Sidebar mobileOpen={false} onCloseMobile={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.getByText('Alice Retail')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Reports/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('link', { name: /AI Insights/i })).not.toBeInTheDocument();
   });
 });

@@ -134,18 +134,21 @@ apiClient.interceptors.response.use(
         url.includes('/auth/login') ||
         url.includes('/auth/register') ||
         url.includes('/auth/refresh') ||
-        url.includes('/auth/logout');
+        url.includes('/auth/logout') ||
+        url.includes('/auth/csrf');
 
-      if (!originalRequest._retry && !isAuthLifecycleRoute && refreshHandler) {
-        originalRequest._retry = true;
-        try {
-          const newToken = await refreshHandler();
-          if (newToken) {
-            originalRequest.headers.set('Authorization', `Bearer ${newToken}`);
-            return apiClient.request(originalRequest);
+      if (!isAuthLifecycleRoute) {
+        if (!originalRequest._retry && refreshHandler) {
+          originalRequest._retry = true;
+          try {
+            const newToken = await refreshHandler();
+            if (newToken) {
+              originalRequest.headers.set('Authorization', `Bearer ${newToken}`);
+              return apiClient.request(originalRequest);
+            }
+          } catch {
+            // Fall through to unauthorized handler
           }
-        } catch {
-          // Fall through to unauthorized handler
         }
         unauthorizedHandler?.();
       }

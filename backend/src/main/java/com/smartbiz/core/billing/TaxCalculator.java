@@ -227,17 +227,28 @@ public class TaxCalculator {
 
         BigDecimal remaining = invoiceDiscount;
         for (int i = 0; i < netAmounts.size(); i++) {
-            if (i == netAmounts.size() - 1) {
-                allocations.add(remaining.setScale(2, RoundingMode.HALF_UP));
-            } else {
-                BigDecimal share = invoiceDiscount
-                        .multiply(netAmounts.get(i))
-                        .divide(totalNet, 2, RoundingMode.HALF_UP);
-                if (share.compareTo(remaining) > 0) {
-                    share = remaining;
-                }
-                allocations.add(share);
-                remaining = remaining.subtract(share);
+            BigDecimal lineNet = netAmounts.get(i).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal share = invoiceDiscount
+                    .multiply(lineNet)
+                    .divide(totalNet, 2, RoundingMode.HALF_UP);
+            if (share.compareTo(lineNet) > 0) {
+                share = lineNet;
+            }
+            if (share.compareTo(remaining) > 0) {
+                share = remaining;
+            }
+            allocations.add(share);
+            remaining = remaining.subtract(share);
+        }
+
+        // Distribute any residual rounding cents strictly within each line's remaining net headroom.
+        for (int i = netAmounts.size() - 1; i >= 0 && remaining.compareTo(BigDecimal.ZERO) > 0; i--) {
+            BigDecimal lineNet = netAmounts.get(i).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal headroom = lineNet.subtract(allocations.get(i));
+            if (headroom.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal extra = remaining.min(headroom);
+                allocations.set(i, allocations.get(i).add(extra).setScale(2, RoundingMode.HALF_UP));
+                remaining = remaining.subtract(extra);
             }
         }
         return allocations;

@@ -201,7 +201,7 @@ export async function downloadInvoicePdf(id: string, invoiceNumber: string): Pro
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.URL.revokeObjectURL(blobUrl);
+  window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
 }
 
 export async function recordInvoicePayment(

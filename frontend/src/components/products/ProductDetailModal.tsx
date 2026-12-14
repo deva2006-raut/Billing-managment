@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { formatCurrency, formatDateTime } from '../../lib/formatters';
+import { useAuth } from '../../context/AuthContext';
 import type { ProductDto } from '../../services/productService';
 
 interface ProductDetailModalProps {
@@ -16,6 +17,8 @@ export function ProductDetailModal({
   currencyCode,
   onClose,
 }: ProductDetailModalProps) {
+  const { user } = useAuth();
+  const isFinancialRole = user?.activeRole === 'OWNER' || user?.activeRole === 'ADMIN';
   if (!product) {
     return null;
   }
@@ -66,12 +69,14 @@ export function ProductDetailModal({
               {formatCurrency(product.sellingPrice, currencyCode)}
             </dd>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Cost Price</dt>
-            <dd className="mt-0.5 font-semibold text-slate-900">
-              {formatCurrency(product.costPrice, currencyCode)}
-            </dd>
-          </div>
+          {isFinancialRole && (
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Cost Price</dt>
+              <dd className="mt-0.5 font-semibold text-slate-900">
+                {formatCurrency(product.costPrice, currencyCode)}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs font-medium text-slate-500">GST / Tax Rate</dt>
             <dd className="mt-0.5 font-semibold text-slate-900">

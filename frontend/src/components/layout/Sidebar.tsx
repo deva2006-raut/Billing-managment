@@ -47,6 +47,10 @@ interface SidebarProps {
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const { user } = useAuth();
   const activeMembership = user?.memberships.find((m) => m.businessId === user.activeBusinessId);
+  const isFinancialRole = user?.activeRole === 'OWNER' || user?.activeRole === 'ADMIN';
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => item.to !== '/ai-insights' || isFinancialRole,
+  );
 
   const navContent = (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
@@ -73,7 +77,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink

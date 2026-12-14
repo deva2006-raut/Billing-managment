@@ -118,6 +118,8 @@ public class BusinessService {
 
     @Transactional
     public BusinessMemberDto addMember(UUID actorUserId, UUID businessId, AddMemberRequest request) {
+        businessRepository.findByIdForUpdate(businessId)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
         BusinessMembership actorMembership = accessGuard.requireRole(actorUserId, businessId, Role.OWNER, Role.ADMIN);
         if (request.role() == Role.OWNER && actorMembership.getRole() != Role.OWNER) {
             throw new AccessDeniedException("Only an OWNER can grant the OWNER role.");
@@ -127,8 +129,19 @@ public class BusinessService {
         User targetUser = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("No registered user found with email: " + normalizedEmail));
 
-        if (membershipRepository.existsByUserIdAndBusinessIdAndActiveTrue(targetUser.getId(), businessId)) {
-            throw new ConflictException("User is already an active member of this business.");
+        if (!targetUser.isActive()) {
+            throw new ConflictException("User account is inactive and cannot be added to a business.");
+        }
+
+        BusinessMembership existing = membershipRepository.findByUserIdAndBusinessId(targetUser.getId(), businessId)
+                .orElse(null);
+        if (existing != null) {
+            if (existing.isActive()) {
+                throw new ConflictException("User is already an active member of this business.");
+            }
+            existing.setRole(request.role());
+            existing.setActive(true);
+            return toMemberDto(membershipRepository.save(existing));
         }
 
         BusinessMembership membership = new BusinessMembership();
@@ -147,10 +160,16 @@ public class BusinessService {
             UUID membershipId,
             UpdateMemberRoleRequest request
     ) {
+        businessRepository.findByIdForUpdate(businessId)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
         accessGuard.requireRole(actorUserId, businessId, Role.OWNER);
 
         BusinessMembership target = membershipRepository.findByIdAndBusinessId(membershipId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membership not found in this business."));
+
+        if (!target.isActive()) {
+            throw new ConflictException("Cannot update role of an inactive business membership.");
+        }
 
         if (target.getRole() == Role.OWNER && request.role() != Role.OWNER) {
             long ownerCount = membershipRepository.findAllByBusinessIdAndActiveTrueOrderByCreatedAtAsc(businessId)

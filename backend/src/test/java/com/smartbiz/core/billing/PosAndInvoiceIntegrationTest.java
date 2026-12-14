@@ -4,7 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartbiz.core.domain.model.InventoryTransaction;
 import com.smartbiz.core.domain.model.InventoryTransactionType;
+import com.smartbiz.core.domain.model.Invoice;
+import com.smartbiz.core.domain.model.InvoiceItem;
+import com.smartbiz.core.domain.model.InvoiceStatus;
 import com.smartbiz.core.domain.model.Product;
+import com.smartbiz.core.domain.model.SupplyType;
 import com.smartbiz.core.domain.repository.InventoryTransactionRepository;
 import com.smartbiz.core.domain.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -16,7 +20,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -495,5 +501,76 @@ class PosAndInvoiceIntegrationTest {
         JsonNode ncItem = items.get(0).get("sku").asText().equals("NC-01") ? items.get(0) : items.get(1);
         assertThat(wcItem.get("costPriceSnapshot").decimalValue()).isEqualByComparingTo("5.00");
         assertThat(ncItem.get("costPriceSnapshot").isNull()).isTrue();
+    }
+
+    @Test
+    void discountAllocationOverflowAndMultiPagePdfAreSafe() throws Exception {
+        UserSession owner = registerUser("Edge Owner", "Edge Store");
+
+        // Reject excessive line quantity > 1,000,000 cleanly (400)
+        String pA = createProduct(owner.token(), "Item A", "EDGE-A", "10.00", 10, "0.00", false);
+        String pPenny = createProduct(owner.token(), "Penny Item", "EDGE-P", "0.01", 10, "0.00", false);
+        mockMvc.perform(post("/api/v1/pos/checkout")
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": [{"productId": "%s", "quantity": 1000001}]}
+                                """.formatted(pA)))
+                .andExpect(status().isBadRequest());
+
+        // Proportional discount rounding when last line net is smaller than earlier rounding delta ([10.00, 10.00, 10.00, 0.01], discount=29.00)
+        String pB = createProduct(owner.token(), "Item B", "EDGE-B", "10.00", 10, "0.00", false);
+        String pC = createProduct(owner.token(), "Item C", "EDGE-C", "10.00", 10, "0.00", false);
+        mockMvc.perform(post("/api/v1/pos/checkout")
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "discountAmount": 29.00,
+                                  "items": [
+                                    {"productId": "%s", "quantity": 1},
+                                    {"productId": "%s", "quantity": 1},
+                                    {"productId": "%s", "quantity": 1},
+                                    {"productId": "%s", "quantity": 1}
+                                  ]
+                                }
+                                """.formatted(pA, pB, pC, pPenny)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.totalAmount").value(1.01))
+                .andExpect(jsonPath("$.items[3].lineTotal").value(0.00));
+
+        // Direct multi-page PDF check (60 distinct line items -> Page 2 + GRAND TOTAL still present)
+        Invoice bigInvoice = new Invoice();
+        bigInvoice.setInvoiceNumber("INV-BIG-001");
+        bigInvoice.setStatus(InvoiceStatus.ISSUED);
+        bigInvoice.setSupplyType(SupplyType.INTRA_STATE);
+        bigInvoice.setIssuedAt(Instant.now());
+        bigInvoice.setCurrencyCode("USD");
+        bigInvoice.setSubtotal(new BigDecimal("600.00"));
+        bigInvoice.setDiscountAmount(BigDecimal.ZERO);
+        bigInvoice.setTaxableAmount(new BigDecimal("600.00"));
+        bigInvoice.setCgstAmount(BigDecimal.ZERO);
+        bigInvoice.setSgstAmount(BigDecimal.ZERO);
+        bigInvoice.setIgstAmount(BigDecimal.ZERO);
+        bigInvoice.setTaxAmount(BigDecimal.ZERO);
+        bigInvoice.setTotalAmount(new BigDecimal("600.00"));
+        bigInvoice.setPaidAmount(BigDecimal.ZERO);
+        bigInvoice.setBalanceDue(new BigDecimal("600.00"));
+        List<InvoiceItem> bigItems = new ArrayList<>();
+        for (int i = 1; i <= 60; i++) {
+            InvoiceItem li = new InvoiceItem();
+            li.setProductNameSnapshot("Bulk Line " + i);
+            li.setQuantity(1);
+            li.setUnitPriceSnapshot(new BigDecimal("10.00"));
+            li.setTaxRatePercent(BigDecimal.ZERO);
+            li.setTaxAmount(BigDecimal.ZERO);
+            li.setLineTotal(new BigDecimal("10.00"));
+            bigItems.add(li);
+        }
+        byte[] multiPdf = new InvoicePdfGenerator().render(bigInvoice, bigItems);
+        String pdfText = new String(multiPdf, StandardCharsets.ISO_8859_1);
+        assertThat(pdfText).startsWith("%PDF-1.4");
+        assertThat(pdfText).contains("Page 2 of 2");
+        assertThat(pdfText).contains("GRAND TOTAL:");
     }
 }

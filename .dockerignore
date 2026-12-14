@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/target
+**/.pytest_cache
+**/__pycache__
+**/*.log
+.vscode
+.idea
+*.md
+!README.md

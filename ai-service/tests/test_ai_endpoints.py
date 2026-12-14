@@ -198,3 +198,51 @@ def test_insights_detects_anomalies_and_blocks_pii_extra_fields(monkeypatch):
     assert "REVENUE" in metrics_flagged
     assert "EXPENSE" in metrics_flagged
     assert any(i["code"] == "INCOMPLETE_COST_COVERAGE" for i in body["insights"])
+
+
+def test_validation_and_header_hardening(monkeypatch):
+    client = _make_client(monkeypatch)
+
+    # Duplicate metric_date must return 422 (never 500) and never echo input PII
+    dup_res = client.post(
+        "/internal/v1/ai/forecast",
+        headers={"X-Internal-Service-Key": TEST_KEY},
+        json={
+            "business_ref": "biz-1",
+            "daily_series": [
+                {"metric_date": "2026-12-01", "net_revenue": 100.0, "gross_sales": 100.0, "invoice_count": 1},
+                {"metric_date": "2026-12-01", "net_revenue": 200.0, "gross_sales": 200.0, "invoice_count": 2},
+            ],
+        },
+    )
+    assert dup_res.status_code == 422
+    assert "Duplicate metric_date" in str(dup_res.json())
+
+    # Rejected extra fields must not echo input values in 422 payload
+    pii_res = client.post(
+        "/internal/v1/ai/insights",
+        headers={"X-Internal-Service-Key": TEST_KEY},
+        json={"business_ref": "biz-1", "customer_email": "secret-do-not-echo@example.com", "daily_series": []},
+    )
+    assert pii_res.status_code == 422
+    assert "secret-do-not-echo@example.com" not in pii_res.text
+
+    # Non-finite float (Infinity / 1e309) must return 422 cleanly
+    inf_res = client.post(
+        "/internal/v1/ai/forecast",
+        headers={"X-Internal-Service-Key": TEST_KEY, "Content-Type": "application/json"},
+        content=(
+            '{"business_ref":"biz-1","daily_series":['
+            '{"metric_date":"2026-12-01","net_revenue":1e309,"gross_sales":100,"invoice_count":1}'
+            "]}"
+        ),
+    )
+    assert inf_res.status_code == 422
+
+    # Non-ASCII service key header (raw latin-1 bytes) must return 401 cleanly (never TypeError -> 500)
+    non_ascii_res = client.post(
+        "/internal/v1/ai/forecast",
+        headers={b"X-Internal-Service-Key": b"bad-key-\xe9"},
+        json={"business_ref": "biz-1", "daily_series": []},
+    )
+    assert non_ascii_res.status_code == 401

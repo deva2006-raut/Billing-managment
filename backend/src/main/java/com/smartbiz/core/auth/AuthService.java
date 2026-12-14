@@ -117,7 +117,10 @@ public class AuthService {
         user = userRepository.save(user);
 
         List<BusinessMembership> memberships = membershipRepository
-                .findAllByUserIdAndActiveTrueOrderByCreatedAtAsc(user.getId());
+                .findAllByUserIdAndActiveTrueOrderByCreatedAtAsc(user.getId())
+                .stream()
+                .filter(m -> m.getBusiness().isActive())
+                .toList();
 
         UUID activeBusinessId = memberships.isEmpty() ? null : memberships.get(0).getBusiness().getId();
         Role activeRole = memberships.isEmpty() ? null : memberships.get(0).getRole();
@@ -142,7 +145,10 @@ public class AuthService {
         User user = rotated.user();
 
         List<BusinessMembership> memberships = membershipRepository
-                .findAllByUserIdAndActiveTrueOrderByCreatedAtAsc(user.getId());
+                .findAllByUserIdAndActiveTrueOrderByCreatedAtAsc(user.getId())
+                .stream()
+                .filter(m -> m.getBusiness().isActive())
+                .toList();
 
         UUID resolvedBusinessId = null;
         Role resolvedRole = null;
