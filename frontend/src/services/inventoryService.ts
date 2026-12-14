@@ -35,7 +35,7 @@ export interface InventoryOverviewDto {
   outOfStockCount: number;
   totalUnitsOnHand: number;
   totalSellingValue: number;
-  totalCostValue: number;
+  totalCostValue: number | null;
   products: PageResponse<ProductDto>;
 }
 

@@ -23,6 +23,7 @@ export function PaymentsPage() {
   const currencyCode = activeBusiness?.currencyCode ?? 'USD';
 
   const [methodFilter, setMethodFilter] = useState<PaymentMethod | ''>('');
+  const [includeCancelledInvoices, setIncludeCancelledInvoices] = useState(true);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(0);
@@ -37,6 +38,7 @@ export function PaymentsPage() {
     try {
       const res = await listPayments({
         method: methodFilter,
+        includeCancelledInvoices,
         from: fromDate || undefined,
         to: toDate || undefined,
         page,
@@ -48,7 +50,7 @@ export function PaymentsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [methodFilter, fromDate, toDate, page]);
+  }, [methodFilter, includeCancelledInvoices, fromDate, toDate, page]);
 
   useEffect(() => {
     void loadPayments();
@@ -100,6 +102,19 @@ export function PaymentsPage() {
             aria-label="Filter payments to date"
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700"
           />
+
+          <select
+            value={includeCancelledInvoices ? 'all' : 'active'}
+            onChange={(e) => {
+              setPage(0);
+              setIncludeCancelledInvoices(e.target.value === 'all');
+            }}
+            aria-label="Filter payments by invoice cancellation state"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+          >
+            <option value="all">All payments (incl. cancelled invoices)</option>
+            <option value="active">Active invoices only (matches cash analytics)</option>
+          </select>
         </CardBody>
       </Card>
 
@@ -148,33 +163,66 @@ export function PaymentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
-                {pageData.content.map((payment) => (
-                  <tr key={payment.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      {formatDateTime(payment.paidAt)}
-                    </td>
-                    <td className="px-4 py-3 font-mono font-medium text-slate-900">
-                      {payment.invoiceNumber}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone="brand">{payment.paymentMethod}</Badge>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-600">
-                      {payment.referenceCode || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {payment.recordedByName || 'User'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={payment.status === 'COMPLETED' ? 'success' : 'neutral'}>
-                        {payment.status}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-emerald-700">
-                      {formatCurrency(payment.amount, currencyCode)}
-                    </td>
-                  </tr>
-                ))}
+                {pageData.content.map((payment) => {
+                  const isCancelledInvoice =
+                    payment.invoiceStatus === 'CANCELLED' ||
+                    payment.invoiceStatus === 'VOID' ||
+                    payment.countsTowardActiveCollections === false;
+                  return (
+                    <tr key={payment.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {formatDateTime(payment.paidAt)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono font-medium text-slate-900">
+                            {payment.invoiceNumber}
+                          </span>
+                          {payment.invoiceStatus && (
+                            <Badge tone={isCancelledInvoice ? 'danger' : 'neutral'}>
+                              {payment.invoiceStatus}
+                            </Badge>
+                          )}
+                        </div>
+                        {isCancelledInvoice && (
+                          <p className="mt-1 text-[11px] text-amber-700">
+                            {payment.accountingNote ||
+                              'Historical payment on cancelled invoice; excluded from active cash analytics.'}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone="brand">{payment.paymentMethod}</Badge>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                        {payment.referenceCode || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {payment.recordedByName || 'User'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          tone={
+                            isCancelledInvoice
+                              ? 'warning'
+                              : payment.status === 'COMPLETED'
+                                ? 'success'
+                                : 'neutral'
+                          }
+                        >
+                          {payment.status}
+                        </Badge>
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-semibold ${
+                          isCancelledInvoice ? 'text-slate-500 line-through' : 'text-emerald-700'
+                        }`}
+                      >
+                        {formatCurrency(payment.amount, currencyCode)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

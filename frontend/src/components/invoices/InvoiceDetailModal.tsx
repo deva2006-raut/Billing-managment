@@ -464,8 +464,16 @@ export function InvoiceDetailModal({
               </ul>
             )}
             {invoice.cancellationReason && (
-              <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                <strong>Cancelled:</strong> {invoice.cancellationReason}
+              <div className="mt-3 space-y-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                <div>
+                  <strong>Cancelled:</strong> {invoice.cancellationReason}
+                </div>
+                {invoice.payments.length > 0 && (
+                  <div className="text-amber-800">
+                    Historical payments remain recorded for audit purposes and are excluded from active
+                    revenue/cash analytics. Automated refund processing is not supported.
+                  </div>
+                )}
               </div>
             )}
           </div>

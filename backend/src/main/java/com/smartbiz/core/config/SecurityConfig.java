@@ -3,11 +3,14 @@ package com.smartbiz.core.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartbiz.core.security.JwtAuthenticationFilter;
 import com.smartbiz.core.security.JwtProperties;
+import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,18 +51,43 @@ public class SecurityConfig {
     private final List<String> allowedOrigins;
     private final ObjectMapper objectMapper;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtProperties jwtProperties;
+    private final boolean csrfCookieSecure;
+    private final Environment environment;
 
     public SecurityConfig(
             @Value("${smartbiz.cors.allowed-origins}") String allowedOriginsRaw,
+            @Value("${smartbiz.security.csrf-cookie-secure:false}") boolean csrfCookieSecure,
             ObjectMapper objectMapper,
-            JwtAuthenticationFilter jwtAuthenticationFilter
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            JwtProperties jwtProperties,
+            Environment environment
     ) {
         this.allowedOrigins = Arrays.stream(allowedOriginsRaw.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
+        this.csrfCookieSecure = csrfCookieSecure;
         this.objectMapper = objectMapper;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.jwtProperties = jwtProperties;
+        this.environment = environment;
+    }
+
+    @PostConstruct
+    void validateProductionCookieSecurity() {
+        if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            if (!jwtProperties.refreshCookieSecure()) {
+                throw new IllegalStateException(
+                        "Production profile ('prod') requires smartbiz.jwt.refresh-cookie-secure=true."
+                );
+            }
+            if (!csrfCookieSecure) {
+                throw new IllegalStateException(
+                        "Production profile ('prod') requires smartbiz.security.csrf-cookie-secure=true."
+                );
+            }
+        }
     }
 
     @Bean
@@ -71,6 +99,9 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepo.setCookiePath("/");
+        if (csrfCookieSecure) {
+            csrfRepo.setCookieCustomizer(cookie -> cookie.secure(true));
+        }
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null);
 

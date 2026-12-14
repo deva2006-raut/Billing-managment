@@ -65,12 +65,17 @@ npm test          # Runs Vitest suite
 ```
 
 #### Backend (`/backend`)
-Requires PostgreSQL running (configured via `.env` / environment variables) for `dev` runtime, or runs standalone in `test` profile with H2:
+Requires PostgreSQL running (configured via `.env` / environment variables) for `dev`/`prod` runtime, or runs standalone in `local` (H2) / `test` profiles:
 ```bash
 cd backend
 ./mvnw test                 # Windows: .\mvnw.cmd test
 ./mvnw spring-boot:run      # Windows: .\mvnw.cmd spring-boot:run
 ```
+
+**Production HTTPS Requirements (`SPRING_PROFILES_ACTIVE=prod`):**
+- Activate the `prod` profile (`SPRING_PROFILES_ACTIVE=prod`); [`application-prod.yml`](backend/src/main/resources/application-prod.yml) unconditionally enforces `Secure=true` on both `smartbiz_refresh_token` and `XSRF-TOKEN` cookies and enables `server.forward-headers-strategy=framework`.
+- Terminate TLS at your reverse proxy / load balancer (such as Nginx or an HTTPS ingress) and forward `X-Forwarded-Proto: https` and `Host`.
+- Configure production secrets and origin allow-lists via environment variables: `POSTGRES_PASSWORD`, `JWT_SECRET` (minimum 32 characters), `INTERNAL_SERVICE_KEY`, and HTTPS `CORS_ALLOWED_ORIGINS`.
 
 #### AI Service (`/ai-service`)
 ```bash

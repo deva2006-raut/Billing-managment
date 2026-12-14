@@ -47,6 +47,7 @@ public class InventoryController {
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
         BusinessMembership membership = businessAccessGuard.requireActiveBusiness(principal);
+        boolean includeCost = membership.getRole() != Role.STAFF;
         return ResponseEntity.ok(inventoryService.getInventoryOverview(
                 membership.getBusiness().getId(),
                 search,
@@ -55,7 +56,8 @@ public class InventoryController {
                 page,
                 size,
                 sortBy,
-                sortDir
+                sortDir,
+                includeCost
         ));
     }
 

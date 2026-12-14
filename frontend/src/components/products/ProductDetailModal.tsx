@@ -69,7 +69,7 @@ export function ProductDetailModal({
               {formatCurrency(product.sellingPrice, currencyCode)}
             </dd>
           </div>
-          {isFinancialRole && (
+          {isFinancialRole && product.costPrice != null && (
             <div>
               <dt className="text-xs font-medium text-slate-500">Cost Price</dt>
               <dd className="mt-0.5 font-semibold text-slate-900">

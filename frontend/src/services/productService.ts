@@ -9,7 +9,7 @@ export interface ProductDto {
   description: string | null;
   sku: string;
   barcode: string | null;
-  costPrice: number;
+  costPrice: number | null;
   sellingPrice: number;
   taxRatePercent?: number;
   taxInclusive?: boolean;
