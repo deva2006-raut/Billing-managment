@@ -93,7 +93,8 @@ public class InvoiceController {
             @PathVariable UUID id
     ) {
         BusinessMembership membership = accessGuard.requireActiveBusiness(principal);
-        return ResponseEntity.ok(billingService.getInvoice(membership.getBusiness().getId(), id));
+        boolean includeCost = membership.getRole() != Role.STAFF;
+        return ResponseEntity.ok(billingService.getInvoice(membership.getBusiness().getId(), id, includeCost));
     }
 
     @PostMapping("/{id}/issue")
@@ -102,8 +103,9 @@ public class InvoiceController {
             @PathVariable UUID id
     ) {
         BusinessMembership membership = accessGuard.requireActiveBusiness(principal);
+        boolean includeCost = membership.getRole() != Role.STAFF;
         return ResponseEntity.ok(
-                billingService.issueDraftInvoice(membership.getBusiness().getId(), principal.userId(), id)
+                billingService.issueDraftInvoice(membership.getBusiness().getId(), principal.userId(), id, includeCost)
         );
     }
 

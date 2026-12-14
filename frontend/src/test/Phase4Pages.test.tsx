@@ -138,9 +138,13 @@ const SAMPLE_INVOICE: billingService.InvoiceDto = {
       id: 'pay-1',
       invoiceId: 'inv-1',
       invoiceNumber: 'INV-00001',
+      invoiceStatus: 'PARTIALLY_PAID',
       amount: 50,
       paymentMethod: 'UPI',
       status: 'COMPLETED',
+      countsTowardActiveCollections: true,
+      refundSupported: false,
+      accountingNote: null,
       referenceCode: 'UPI-101',
       notes: null,
       recordedByUserId: 'user-1',
@@ -347,6 +351,57 @@ describe('SmartBiz Phase 4 Pages', () => {
     await waitFor(() => {
       expect(screen.getByText('UPI-101')).toBeInTheDocument();
       expect(screen.getByText('$50.00')).toBeInTheDocument();
+      expect(screen.getByText('PARTIALLY_PAID')).toBeInTheDocument();
+    });
+  });
+
+  it('clearly flags cancelled-invoice historical payments and passes includeCancelledInvoices filter', async () => {
+    vi.spyOn(authService, 'refreshAuthSession').mockResolvedValue(buildAuth('OWNER'));
+    const listPaymentsSpy = vi.spyOn(billingService, 'listPayments').mockResolvedValue({
+      content: [
+        {
+          id: 'pay-cancel-1',
+          invoiceId: 'inv-cancel-1',
+          invoiceNumber: 'INV-00099',
+          invoiceStatus: 'CANCELLED',
+          amount: 236,
+          paymentMethod: 'CASH',
+          status: 'COMPLETED',
+          countsTowardActiveCollections: false,
+          refundSupported: false,
+          accountingNote: 'Historical payment on cancelled invoice; excluded from active cash analytics.',
+          referenceCode: null,
+          notes: null,
+          recordedByUserId: 'user-1',
+          recordedByName: 'Alice Owner',
+          paidAt: '2026-12-13T11:00:00Z',
+          createdAt: '2026-12-13T11:00:00Z',
+        },
+      ],
+      page: 0,
+      size: 15,
+      totalElements: 1,
+      totalPages: 1,
+      first: true,
+      last: true,
+    });
+
+    renderWithProviders(<PaymentsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('INV-00099')).toBeInTheDocument();
+      expect(screen.getByText('CANCELLED')).toBeInTheDocument();
+      expect(screen.getByText(/excluded from active cash analytics/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Filter payments by invoice cancellation state/i), {
+      target: { value: 'active' },
+    });
+
+    await waitFor(() => {
+      expect(listPaymentsSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ includeCancelledInvoices: false }),
+      );
     });
   });
 });

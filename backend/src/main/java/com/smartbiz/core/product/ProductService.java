@@ -59,6 +59,22 @@ public class ProductService {
             String sortBy,
             String sortDir
     ) {
+        return listProducts(businessId, search, categoryId, active, lowStockOnly, page, size, sortBy, sortDir, true);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductResponse> listProducts(
+            UUID businessId,
+            String search,
+            UUID categoryId,
+            Boolean active,
+            Boolean lowStockOnly,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir,
+            boolean includeCost
+    ) {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), 100);
         Sort.Direction direction = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
@@ -94,15 +110,20 @@ public class ProductService {
                 .collect(Collectors.toMap(Category::getId, Category::getName));
 
         Page<ProductResponse> mapped = productRepository.findAll(spec, pageable)
-                .map(product -> toResponse(product, categoryNames.get(product.getCategoryId())));
+                .map(product -> toResponse(product, categoryNames.get(product.getCategoryId()), includeCost));
         return PageResponse.from(mapped);
     }
 
     @Transactional(readOnly = true)
     public ProductResponse getProduct(UUID businessId, UUID productId) {
+        return getProduct(businessId, productId, true);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductResponse getProduct(UUID businessId, UUID productId, boolean includeCost) {
         Product product = productRepository.findByIdAndBusinessId(productId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found."));
-        return toResponse(product, resolveCategoryName(businessId, product.getCategoryId()));
+        return toResponse(product, resolveCategoryName(businessId, product.getCategoryId()), includeCost);
     }
 
     @Transactional
@@ -248,6 +269,10 @@ public class ProductService {
     }
 
     private ProductResponse toResponse(Product product, String categoryName) {
+        return toResponse(product, categoryName, true);
+    }
+
+    private ProductResponse toResponse(Product product, String categoryName, boolean includeCost) {
         return new ProductResponse(
                 product.getId(),
                 product.getCategoryId(),
@@ -256,7 +281,7 @@ public class ProductService {
                 product.getDescription(),
                 product.getSku(),
                 product.getBarcode(),
-                product.getCostPrice(),
+                includeCost ? product.getCostPrice() : null,
                 product.getUnitPrice(),
                 product.getTaxRatePercent(),
                 product.isTaxInclusive(),

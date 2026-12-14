@@ -71,6 +71,21 @@ public class InventoryService {
             String sortBy,
             String sortDir
     ) {
+        return getInventoryOverview(businessId, search, categoryId, lowStockOnly, page, size, sortBy, sortDir, true);
+    }
+
+    @Transactional(readOnly = true)
+    public InventoryOverviewResponse getInventoryOverview(
+            UUID businessId,
+            String search,
+            UUID categoryId,
+            Boolean lowStockOnly,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir,
+            boolean includeCost
+    ) {
         List<Product> activeProducts = productRepository.findAllByBusinessIdAndActiveTrueOrderByNameAsc(businessId);
 
         long totalActiveProducts = activeProducts.size();
@@ -79,11 +94,11 @@ public class InventoryService {
         long totalUnitsOnHand = activeProducts.stream().mapToLong(Product::getStockQuantity).sum();
 
         BigDecimal totalSellingValue = BigDecimal.ZERO;
-        BigDecimal totalCostValue = BigDecimal.ZERO;
+        BigDecimal totalCostValue = includeCost ? BigDecimal.ZERO : null;
         for (Product product : activeProducts) {
             BigDecimal qty = BigDecimal.valueOf(product.getStockQuantity());
             totalSellingValue = totalSellingValue.add(product.getUnitPrice().multiply(qty));
-            if (product.getCostPrice() != null) {
+            if (includeCost && product.getCostPrice() != null) {
                 totalCostValue = totalCostValue.add(product.getCostPrice().multiply(qty));
             }
         }
@@ -97,7 +112,8 @@ public class InventoryService {
                 page,
                 size,
                 sortBy,
-                sortDir
+                sortDir,
+                includeCost
         );
 
         return new InventoryOverviewResponse(
@@ -106,7 +122,7 @@ public class InventoryService {
                 outOfStockCount,
                 totalUnitsOnHand,
                 totalSellingValue.setScale(2, RoundingMode.HALF_UP),
-                totalCostValue.setScale(2, RoundingMode.HALF_UP),
+                totalCostValue != null ? totalCostValue.setScale(2, RoundingMode.HALF_UP) : null,
                 pagedProducts
         );
     }

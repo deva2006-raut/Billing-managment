@@ -17,6 +17,8 @@ import com.smartbiz.core.domain.repository.InvoiceRepository;
 import com.smartbiz.core.domain.repository.PaymentRepository;
 import com.smartbiz.core.domain.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -61,6 +63,21 @@ public class PaymentService {
             int page,
             int size
     ) {
+        return listPayments(businessId, invoiceId, method, null, true, from, to, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PaymentResponse> listPayments(
+            UUID businessId,
+            UUID invoiceId,
+            PaymentMethod method,
+            InvoiceStatus invoiceStatus,
+            boolean includeCancelledInvoices,
+            String from,
+            String to,
+            int page,
+            int size
+    ) {
         Pageable pageable = PageRequest.of(
                 Math.max(page, 0),
                 Math.min(Math.max(size, 1), 100),
@@ -86,28 +103,40 @@ public class PaymentService {
             if (toInstant != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("paidAt"), toInstant));
             }
+            if (invoiceStatus != null) {
+                Subquery<UUID> invSub = query.subquery(UUID.class);
+                Root<Invoice> invRoot = invSub.from(Invoice.class);
+                invSub.select(invRoot.get("id")).where(
+                        cb.equal(invRoot.get("businessId"), businessId),
+                        cb.equal(invRoot.get("status"), invoiceStatus)
+                );
+                predicates.add(root.get("invoiceId").in(invSub));
+            } else if (!includeCancelledInvoices) {
+                Subquery<UUID> invSub = query.subquery(UUID.class);
+                Root<Invoice> invRoot = invSub.from(Invoice.class);
+                invSub.select(invRoot.get("id")).where(
+                        cb.equal(invRoot.get("businessId"), businessId),
+                        invRoot.get("status").in(
+                                InvoiceStatus.ISSUED,
+                                InvoiceStatus.PARTIALLY_PAID,
+                                InvoiceStatus.PAID
+                        )
+                );
+                predicates.add(root.get("invoiceId").in(invSub));
+            }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
 
         Page<Payment> pageResult = paymentRepository.findAll(spec, pageable);
         List<Payment> content = pageResult.getContent();
 
-        Map<UUID, String> invoiceNumbers = loadInvoiceNumbers(content);
+        Map<UUID, Invoice> invoicesById = loadInvoices(content);
         Map<UUID, String> userNames = loadUserNames(content);
 
-        Page<PaymentResponse> mapped = pageResult.map(p -> new PaymentResponse(
-                p.getId(),
-                p.getInvoiceId(),
-                invoiceNumbers.getOrDefault(p.getInvoiceId(), "INV"),
-                p.getAmount(),
-                p.getPaymentMethod(),
-                p.getStatus(),
-                p.getReferenceCode(),
-                p.getNotes(),
-                p.getRecordedByUserId(),
-                userNames.getOrDefault(p.getRecordedByUserId(), "User"),
-                p.getPaidAt(),
-                p.getCreatedAt()
+        Page<PaymentResponse> mapped = pageResult.map(p -> PaymentResponse.from(
+                p,
+                invoicesById.get(p.getInvoiceId()),
+                userNames.getOrDefault(p.getRecordedByUserId(), "User")
         ));
         return PageResponse.from(mapped);
     }
@@ -166,29 +195,16 @@ public class PaymentService {
                 .map(User::getFullName)
                 .orElse("User");
 
-        return new PaymentResponse(
-                payment.getId(),
-                payment.getInvoiceId(),
-                invoice.getInvoiceNumber(),
-                payment.getAmount(),
-                payment.getPaymentMethod(),
-                payment.getStatus(),
-                payment.getReferenceCode(),
-                payment.getNotes(),
-                payment.getRecordedByUserId(),
-                actorName,
-                payment.getPaidAt(),
-                payment.getCreatedAt()
-        );
+        return PaymentResponse.from(payment, invoice, actorName);
     }
 
-    private Map<UUID, String> loadInvoiceNumbers(List<Payment> payments) {
+    private Map<UUID, Invoice> loadInvoices(List<Payment> payments) {
         List<UUID> ids = payments.stream().map(Payment::getInvoiceId).distinct().toList();
         if (ids.isEmpty()) {
             return Map.of();
         }
         return invoiceRepository.findAllById(ids).stream()
-                .collect(Collectors.toMap(Invoice::getId, Invoice::getInvoiceNumber));
+                .collect(Collectors.toMap(Invoice::getId, inv -> inv));
     }
 
     private Map<UUID, String> loadUserNames(List<Payment> payments) {

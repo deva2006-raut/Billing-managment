@@ -23,6 +23,7 @@ export interface InvoiceItemDto {
   sku: string | null;
   unit: string | null;
   unitPrice: number;
+  costPriceSnapshot?: number | null;
   quantity: number;
   taxInclusive: boolean;
   taxRatePercent: number;
@@ -39,9 +40,13 @@ export interface PaymentDto {
   id: string;
   invoiceId: string;
   invoiceNumber: string;
+  invoiceStatus?: InvoiceStatus | null;
   amount: number;
   paymentMethod: PaymentMethod;
   status: PaymentStatus;
+  countsTowardActiveCollections?: boolean;
+  refundSupported?: boolean;
+  accountingNote?: string | null;
   referenceCode: string | null;
   notes: string | null;
   recordedByUserId: string;
@@ -135,6 +140,8 @@ export interface ListInvoicesParams {
 export interface ListPaymentsParams {
   invoiceId?: string;
   method?: PaymentMethod | '';
+  invoiceStatus?: InvoiceStatus | '';
+  includeCancelledInvoices?: boolean;
   from?: string;
   to?: string;
   page?: number;

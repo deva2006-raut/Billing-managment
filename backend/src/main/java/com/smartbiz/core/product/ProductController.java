@@ -49,6 +49,7 @@ public class ProductController {
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
         BusinessMembership membership = businessAccessGuard.requireActiveBusiness(principal);
+        boolean includeCost = membership.getRole() != Role.STAFF;
         return ResponseEntity.ok(productService.listProducts(
                 membership.getBusiness().getId(),
                 search,
@@ -58,7 +59,8 @@ public class ProductController {
                 page,
                 size,
                 sortBy,
-                sortDir
+                sortDir,
+                includeCost
         ));
     }
 
@@ -84,7 +86,8 @@ public class ProductController {
             @PathVariable UUID id
     ) {
         BusinessMembership membership = businessAccessGuard.requireActiveBusiness(principal);
-        return ResponseEntity.ok(productService.getProduct(membership.getBusiness().getId(), id));
+        boolean includeCost = membership.getRole() != Role.STAFF;
+        return ResponseEntity.ok(productService.getProduct(membership.getBusiness().getId(), id, includeCost));
     }
 
     @PutMapping("/{id}")

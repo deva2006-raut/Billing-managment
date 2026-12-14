@@ -4,6 +4,7 @@ import com.smartbiz.core.billing.dto.CheckoutRequest;
 import com.smartbiz.core.billing.dto.InvoiceResponse;
 import com.smartbiz.core.common.PageResponse;
 import com.smartbiz.core.domain.model.BusinessMembership;
+import com.smartbiz.core.domain.model.Role;
 import com.smartbiz.core.product.ProductService;
 import com.smartbiz.core.product.dto.ProductResponse;
 import com.smartbiz.core.security.BusinessAccessGuard;
@@ -48,6 +49,7 @@ public class PosController {
             @RequestParam(defaultValue = "20") int size
     ) {
         BusinessMembership membership = accessGuard.requireActiveBusiness(principal);
+        boolean includeCost = membership.getRole() != Role.STAFF;
         return ResponseEntity.ok(
                 productService.listProducts(
                         membership.getBusiness().getId(),
@@ -58,7 +60,8 @@ public class PosController {
                         page,
                         size,
                         "name",
-                        "asc"
+                        "asc",
+                        includeCost
                 )
         );
     }

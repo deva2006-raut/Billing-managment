@@ -125,6 +125,11 @@ public class BillingService {
 
     @Transactional
     public InvoiceResponse issueDraftInvoice(UUID businessId, UUID actorUserId, UUID invoiceId) {
+        return issueDraftInvoice(businessId, actorUserId, invoiceId, true);
+    }
+
+    @Transactional
+    public InvoiceResponse issueDraftInvoice(UUID businessId, UUID actorUserId, UUID invoiceId, boolean includeCost) {
         Invoice invoice = invoiceRepository.findByIdAndBusinessIdForUpdate(invoiceId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found."));
         if (invoice.getStatus() != InvoiceStatus.DRAFT) {
@@ -136,7 +141,7 @@ public class BillingService {
         invoice.setIssuedAt(Instant.now());
         invoice.setStockDeducted(true);
         invoice = invoiceRepository.save(invoice);
-        return toDetailedResponse(invoice, items);
+        return toDetailedResponse(invoice, items, includeCost);
     }
 
     @Transactional
@@ -222,10 +227,15 @@ public class BillingService {
 
     @Transactional(readOnly = true)
     public InvoiceResponse getInvoice(UUID businessId, UUID invoiceId) {
+        return getInvoice(businessId, invoiceId, true);
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceResponse getInvoice(UUID businessId, UUID invoiceId, boolean includeCost) {
         Invoice invoice = invoiceRepository.findByIdAndBusinessId(invoiceId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found."));
         List<InvoiceItem> items = invoiceItemRepository.findAllByInvoiceId(invoiceId);
-        return toDetailedResponse(invoice, items);
+        return toDetailedResponse(invoice, items, includeCost);
     }
 
     @Transactional(readOnly = true)
@@ -352,7 +362,8 @@ public class BillingService {
             invoice = invoiceRepository.save(invoice);
         }
 
-        return toDetailedResponse(invoice, savedItems);
+        boolean includeCost = actorRole != Role.STAFF;
+        return toDetailedResponse(invoice, savedItems, includeCost);
     }
 
     private void validateDiscountPermission(Role actorRole, CheckoutRequest request) {
@@ -568,6 +579,10 @@ public class BillingService {
     }
 
     private InvoiceResponse toDetailedResponse(Invoice invoice, List<InvoiceItem> items) {
+        return toDetailedResponse(invoice, items, true);
+    }
+
+    private InvoiceResponse toDetailedResponse(Invoice invoice, List<InvoiceItem> items, boolean includeCost) {
         List<Payment> payments = paymentRepository.findAllByInvoiceIdAndBusinessIdOrderByPaidAtDesc(
                 invoice.getId(), invoice.getBusinessId()
         );
@@ -581,7 +596,7 @@ public class BillingService {
                         i.getSkuSnapshot(),
                         i.getUnitSnapshot(),
                         i.getUnitPriceSnapshot(),
-                        i.getCostPriceSnapshot(),
+                        includeCost ? i.getCostPriceSnapshot() : null,
                         i.getQuantity(),
                         i.isTaxInclusive(),
                         i.getTaxRatePercent(),
@@ -596,19 +611,10 @@ public class BillingService {
                 .toList();
 
         List<PaymentResponse> paymentDtos = payments.stream()
-                .map(p -> new PaymentResponse(
-                        p.getId(),
-                        p.getInvoiceId(),
-                        invoice.getInvoiceNumber(),
-                        p.getAmount(),
-                        p.getPaymentMethod(),
-                        p.getStatus(),
-                        p.getReferenceCode(),
-                        p.getNotes(),
-                        p.getRecordedByUserId(),
-                        userNames.getOrDefault(p.getRecordedByUserId(), "User"),
-                        p.getPaidAt(),
-                        p.getCreatedAt()
+                .map(p -> PaymentResponse.from(
+                        p,
+                        invoice,
+                        userNames.getOrDefault(p.getRecordedByUserId(), "User")
                 ))
                 .toList();
 
