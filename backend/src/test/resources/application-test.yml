@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:smartbiz_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+smartbiz:
+  cors:
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  jwt:
+    # Ephemeral test-only key injected via TestJwtPropertyInitializer or test property
+    secret: ${TEST_JWT_SECRET:test-only-signing-key-not-for-production-use-32bytes!}
+    access-token-expiration-ms: 900000
+    refresh-token-expiration-ms: 604800000
+    refresh-cookie-name: smartbiz_refresh_token
+    refresh-cookie-secure: false
+  ai-service:
+    url: http://127.0.0.1:18099
+    internal-key: test-only-internal-ai-key-do-not-use-in-prod
+    connect-timeout-ms: 1000
+    read-timeout-ms: 1500
