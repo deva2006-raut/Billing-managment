@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
+    List<Product> findAllByBusinessIdOrderByNameAsc(UUID businessId);
     List<Product> findAllByBusinessIdAndArchivedFalseOrderByNameAsc(UUID businessId);
     List<Product> findAllByBusinessIdAndActiveTrueOrderByNameAsc(UUID businessId);
     Optional<Product> findByIdAndBusinessId(UUID id, UUID businessId);

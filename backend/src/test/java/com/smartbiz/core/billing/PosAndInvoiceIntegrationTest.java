@@ -431,4 +431,69 @@ class PosAndInvoiceIntegrationTest {
         Product updated = productRepository.findById(UUID.fromString(p1)).orElseThrow();
         assertThat(updated.getStockQuantity()).isEqualTo(50 - (threads * 3));
     }
+
+    @Test
+    void costPriceSnapshotCapturedAtSaleAndImmutableWhenProductCostChanges() throws Exception {
+        UserSession owner = registerUser("Cost Snap", "Margin Mart");
+        String withCost = createProduct(owner.token(), "With Cost", "WC-01", "50.00", 10, "0.00", false);
+
+        // Create product without costPrice -> must remain null in invoice item snapshot
+        MvcResult noCostRes = mockMvc.perform(post("/api/v1/products")
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "No Cost",
+                                  "sku": "NC-01",
+                                  "sellingPrice": 30.00,
+                                  "stockQuantity": 10
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String withoutCost = objectMapper.readTree(noCostRes.getResponse().getContentAsString()).get("id").asText();
+
+        MvcResult checkoutRes = mockMvc.perform(post("/api/v1/pos/checkout")
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "items": [
+                                    {"productId": "%s", "quantity": 1},
+                                    {"productId": "%s", "quantity": 1}
+                                  ]
+                                }
+                                """.formatted(withCost, withoutCost)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String invoiceId = objectMapper.readTree(checkoutRes.getResponse().getContentAsString()).get("id").asText();
+
+        // Update current product costs afterwards
+        mockMvc.perform(put("/api/v1/products/" + withCost)
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "With Cost", "sku": "WC-01", "costPrice": 25.00, "sellingPrice": 50.00}
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/products/" + withoutCost)
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "No Cost", "sku": "NC-01", "costPrice": 12.00, "sellingPrice": 30.00}
+                                """))
+                .andExpect(status().isOk());
+
+        // Historical invoice item snapshots must retain original 5.00 and null respectively
+        MvcResult fetched = mockMvc.perform(get("/api/v1/invoices/" + invoiceId)
+                        .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode items = objectMapper.readTree(fetched.getResponse().getContentAsString()).get("items");
+        JsonNode wcItem = items.get(0).get("sku").asText().equals("WC-01") ? items.get(0) : items.get(1);
+        JsonNode ncItem = items.get(0).get("sku").asText().equals("NC-01") ? items.get(0) : items.get(1);
+        assertThat(wcItem.get("costPriceSnapshot").decimalValue()).isEqualByComparingTo("5.00");
+        assertThat(ncItem.get("costPriceSnapshot").isNull()).isTrue();
+    }
 }

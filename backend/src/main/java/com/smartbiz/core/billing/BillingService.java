@@ -332,6 +332,7 @@ public class BillingService {
             item.setSkuSnapshot(calcLine.product().getSku());
             item.setUnitSnapshot(calcLine.product().getUnit());
             item.setUnitPriceSnapshot(calcLine.unitPrice());
+            item.setCostPriceSnapshot(calcLine.product().getCostPrice());
             item.setTaxInclusive(calcLine.taxInclusive());
             item.setTaxRatePercent(calcLine.taxRatePercent());
             item.setDiscountAmount(calcLine.discountAmount());
@@ -580,6 +581,7 @@ public class BillingService {
                         i.getSkuSnapshot(),
                         i.getUnitSnapshot(),
                         i.getUnitPriceSnapshot(),
+                        i.getCostPriceSnapshot(),
                         i.getQuantity(),
                         i.isTaxInclusive(),
                         i.getTaxRatePercent(),

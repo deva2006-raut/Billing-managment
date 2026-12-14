@@ -40,6 +40,9 @@ public class InvoiceItem {
     @Column(name = "unit_price_snapshot", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPriceSnapshot;
 
+    @Column(name = "cost_price_snapshot", precision = 12, scale = 2)
+    private BigDecimal costPriceSnapshot;
+
     @Column(name = "tax_inclusive", nullable = false)
     private boolean taxInclusive = false;
 
@@ -90,6 +93,9 @@ public class InvoiceItem {
 
     public BigDecimal getUnitPriceSnapshot() { return unitPriceSnapshot; }
     public void setUnitPriceSnapshot(BigDecimal unitPriceSnapshot) { this.unitPriceSnapshot = unitPriceSnapshot; }
+
+    public BigDecimal getCostPriceSnapshot() { return costPriceSnapshot; }
+    public void setCostPriceSnapshot(BigDecimal costPriceSnapshot) { this.costPriceSnapshot = costPriceSnapshot; }
 
     public boolean isTaxInclusive() { return taxInclusive; }
     public void setTaxInclusive(boolean taxInclusive) { this.taxInclusive = taxInclusive; }

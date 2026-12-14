@@ -21,3 +21,8 @@ smartbiz:
     refresh-token-expiration-ms: 604800000
     refresh-cookie-name: smartbiz_refresh_token
     refresh-cookie-secure: false
+  ai-service:
+    url: http://127.0.0.1:18099
+    internal-key: test-only-internal-ai-key-do-not-use-in-prod
+    connect-timeout-ms: 1000
+    read-timeout-ms: 1500

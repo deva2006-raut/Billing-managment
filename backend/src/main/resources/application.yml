@@ -42,6 +42,9 @@ smartbiz:
     refresh-cookie-secure: ${JWT_COOKIE_SECURE:false}
   ai-service:
     url: ${AI_SERVICE_URL:http://localhost:8000}
+    internal-key: ${INTERNAL_SERVICE_KEY:}
+    connect-timeout-ms: ${AI_SERVICE_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${AI_SERVICE_READ_TIMEOUT_MS:8000}
 
 logging:
   level:

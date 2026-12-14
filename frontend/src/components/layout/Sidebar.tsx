@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Package,
   PlusCircle,
+  Receipt,
   Settings,
   ShoppingCart,
   Sparkles,
@@ -32,8 +33,9 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { label: 'Categories', to: '/categories', icon: FolderTree },
   { label: 'Products', to: '/products', icon: Package },
   { label: 'Inventory', to: '/inventory', icon: Boxes },
-  { label: 'Reports', to: '/reports', phaseBadge: 'P5', icon: BarChart3 },
-  { label: 'AI Insights', to: '/ai-insights', phaseBadge: 'P5', icon: Sparkles },
+  { label: 'Expenses', to: '/expenses', icon: Receipt },
+  { label: 'Reports', to: '/reports', icon: BarChart3 },
+  { label: 'AI Insights', to: '/ai-insights', icon: Sparkles },
   { label: 'Settings', to: '/settings', icon: Settings },
 ];
 
@@ -56,7 +58,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <div>
             <span className="text-base font-semibold tracking-tight text-white">SmartBiz</span>
             <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-300">
-              P4
+              P5
             </span>
           </div>
         </div>

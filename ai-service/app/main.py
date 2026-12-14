@@ -3,6 +3,7 @@
 import time
 import uuid
 from fastapi import FastAPI, Request
+from app.api.ai import router as ai_router
 from app.api.health import router as health_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
@@ -22,6 +23,7 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(application)
     application.include_router(health_router)
+    application.include_router(ai_router)
 
     @application.middleware("http")
     async def request_logging_middleware(request: Request, call_next):
