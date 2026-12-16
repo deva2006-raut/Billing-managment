@@ -1,37 +1,27 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "frontend": {
-      "root": "frontend",
-      "framework": "vite",
-      "installCommand": "npm install",
-      "buildCommand": "npm run build",
-      "outputDirectory": "dist",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/index.html" }
-      ]
+  "installCommand": "cd frontend && npm install",
+  "buildCommand": "cd frontend && npm run build",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://backend-production-b64a6a41.up.railway.app/api/:path*"
     },
-    "backend": {
-      "root": "backend",
-      "runtime": "container",
-      "entrypoint": "Dockerfile.vercel",
-      "bindings": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/:path*",
+      "headers": [
         {
-          "type": "service",
-          "service": "ai-service",
-          "format": "url",
-          "env": "AI_SERVICE_URL"
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "0"
         }
       ]
-    },
-    "ai-service": {
-      "root": "ai-service",
-      "framework": "fastapi",
-      "entrypoint": "app/main.py"
     }
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }

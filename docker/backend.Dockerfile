@@ -17,4 +17,4 @@ USER smartbiz
 COPY --from=builder /app/target/*.jar app.jar
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java -XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=35.0 -XX:+UseSerialGC -Dserver.port=${PORT:-${SERVER_PORT:-8080}} -jar /app/app.jar"]

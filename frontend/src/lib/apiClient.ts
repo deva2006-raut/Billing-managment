@@ -97,7 +97,7 @@ export function normalizeAxiosError(error: unknown): ApiClientError {
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL,
-  timeout: 10000,
+  timeout: 45000,
   withCredentials: true,
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
