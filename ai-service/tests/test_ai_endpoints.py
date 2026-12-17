@@ -66,6 +66,23 @@ def test_internal_service_key_required_and_enforced(monkeypatch):
     assert TEST_KEY not in res_wrong.text
 
 
+def test_internal_service_key_config_trims_surrounding_whitespace(monkeypatch):
+    client = _make_client(monkeypatch, internal_key=f"  {TEST_KEY} \n")
+    res = client.post(
+        "/internal/v1/ai/forecast",
+        headers={"X-Internal-Service-Key": TEST_KEY},
+        json={
+            "business_ref": "biz-1",
+            "currency_code": "USD",
+            "forecast_horizon_days": 7,
+            "daily_series": _build_daily_series(3),
+            "products": [],
+        },
+    )
+    assert res.status_code == 200
+    assert res.json()["status"] == "INSUFFICIENT_DATA"
+
+
 def test_forecast_insufficient_data_returns_explicit_reason(monkeypatch):
     client = _make_client(monkeypatch)
     res = client.post(

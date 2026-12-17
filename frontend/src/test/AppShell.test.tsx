@@ -69,6 +69,12 @@ describe('SmartBiz AppShell & Routing', () => {
     expect(screen.getByRole('link', { name: /Inventory/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /AI Insights/i })).toBeInTheDocument();
     expect(screen.getByText('OWNER')).toBeInTheDocument();
+
+    // Mobile top bar guards: shrinkable/truncated title, compact status, fixed-width selector, visible Logout action.
+    expect(screen.getByRole('banner')).toHaveClass('min-w-0');
+    expect(screen.getByText('API Online')).toHaveClass('hidden', 'sm:inline');
+    expect(screen.getByLabelText('Active business workspace')).toHaveClass('w-[120px]');
+    expect(screen.getByRole('button', { name: 'Logout' })).toHaveClass('shrink-0');
   });
 
   it('shows offline state cleanly when backend health fails', async () => {

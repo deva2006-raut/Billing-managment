@@ -230,4 +230,23 @@ describe('SmartBiz Auth, Onboarding & Protected Routes', () => {
       expect(screen.getByText(/Active Workspace: Founder Studio \(OWNER\)/i)).toBeInTheDocument();
     });
   });
+
+  it('skips the refresh request when no session hint cookie exists', async () => {
+    document.cookie = 'smartbiz_session_hint=; Max-Age=0; path=/';
+    expect(authService.hasSessionHint()).toBe(false);
+    const refreshSpy = vi.spyOn(authService, 'refreshAuthSession');
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Sign in to SmartBiz')).toBeInTheDocument();
+    });
+    expect(refreshSpy).not.toHaveBeenCalled();
+  });
 });

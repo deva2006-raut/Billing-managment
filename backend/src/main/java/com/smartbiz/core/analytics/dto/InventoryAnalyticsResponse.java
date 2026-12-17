@@ -13,7 +13,7 @@ public record InventoryAnalyticsResponse(
         long outOfStockCount,
         BigDecimal totalRetailValuation,
         BigDecimal totalCostValuation,
-        int productsWithCostCount,
+        Integer productsWithCostCount,
         BigDecimal costValuationCoveragePercent,
         long stockInUnitsInPeriod,
         long stockOutUnitsInPeriod,

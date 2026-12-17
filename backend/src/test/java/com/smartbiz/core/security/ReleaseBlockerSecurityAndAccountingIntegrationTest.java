@@ -150,7 +150,9 @@ class ReleaseBlockerSecurityAndAccountingIntegrationTest {
         mockMvc.perform(get("/api/v1/analytics/inventory?preset=TODAY")
                         .header("Authorization", "Bearer " + staffToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalCostValuation").value(nullValue()));
+                .andExpect(jsonPath("$.totalCostValuation").value(nullValue()))
+                .andExpect(jsonPath("$.productsWithCostCount").value(nullValue()))
+                .andExpect(jsonPath("$.costValuationCoveragePercent").value(nullValue()));
 
         // STAFF checkout & draft->issue & invoice detail must redact costPriceSnapshot
         MvcResult checkoutRes = mockMvc.perform(post("/api/v1/pos/checkout")

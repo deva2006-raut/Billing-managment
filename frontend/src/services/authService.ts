@@ -1,5 +1,12 @@
 import { apiClient, readCookie } from '../lib/apiClient';
 
+export const SESSION_HINT_COOKIE = 'smartbiz_session_hint';
+
+/** Non-secret marker set by backend auth endpoints so guests skip /auth/refresh. */
+export function hasSessionHint(): boolean {
+  return readCookie(SESSION_HINT_COOKIE) === '1';
+}
+
 export type Role = 'OWNER' | 'ADMIN' | 'STAFF';
 
 export interface MembershipSummary {

@@ -10,6 +10,7 @@ import {
 import { registerAuthHandlers, setAccessToken } from '../lib/apiClient';
 import {
   fetchCurrentUser,
+  hasSessionHint,
   loginUser,
   logoutUser,
   refreshAuthSession,
@@ -56,6 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshAccessToken = useCallback(async (): Promise<string | null> => {
+    if (!hasSessionHint()) {
+      clearSession();
+      return null;
+    }
     if (refreshPromiseRef.current) {
       return refreshPromiseRef.current;
     }
@@ -86,6 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    if (!hasSessionHint()) {
+      clearSession();
+      setIsInitializing(false);
+      return () => {
+        mounted = false;
+      };
+    }
     (async () => {
       try {
         const auth = await refreshAuthSession();

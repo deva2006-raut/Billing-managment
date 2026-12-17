@@ -211,7 +211,9 @@ export function InventoryReportPanel({
                 : 'Unavailable / Restricted'}
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
-              Cost coverage: {inventory.costValuationCoveragePercent}%
+              {inventory.costValuationCoveragePercent !== null
+                ? `Cost coverage: ${inventory.costValuationCoveragePercent}%`
+                : 'Cost coverage: Unavailable / Restricted'}
             </p>
           </CardBody>
         </Card>

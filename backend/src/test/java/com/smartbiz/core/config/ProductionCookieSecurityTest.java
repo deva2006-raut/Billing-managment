@@ -134,6 +134,12 @@ class ProductionCookieSecurityTest {
                 assertThat(c).contains("SameSite=Strict");
                 assertThat(c).containsIgnoringCase("Secure");
             });
+            assertThat(refreshCookies).anySatisfy(c -> {
+                assertThat(c).contains("smartbiz_session_hint=1");
+                assertThat(c).doesNotContainIgnoringCase("HttpOnly");
+                assertThat(c).contains("SameSite=Strict");
+                assertThat(c).containsIgnoringCase("Secure");
+            });
 
             // ForwardedHeaderFilter must expose reverse-proxy HTTPS state to downstream security/controllers
             assertThat(seenSecure.get()).isTrue();

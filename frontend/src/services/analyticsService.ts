@@ -212,8 +212,8 @@ export interface InventoryAnalyticsDto {
   outOfStockCount: number;
   totalRetailValuation: number;
   totalCostValuation: number | null;
-  productsWithCostCount: number;
-  costValuationCoveragePercent: number;
+  productsWithCostCount: number | null;
+  costValuationCoveragePercent: number | null;
   stockInUnitsInPeriod: number;
   stockOutUnitsInPeriod: number;
   adjustmentEventsInPeriod: number;

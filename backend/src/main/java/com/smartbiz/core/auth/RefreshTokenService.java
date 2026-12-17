@@ -25,6 +25,8 @@ public class RefreshTokenService {
 
     private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
 
+    public static final String SESSION_HINT_COOKIE_NAME = "smartbiz_session_hint";
+
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtProperties jwtProperties;
 
@@ -125,6 +127,27 @@ public class RefreshTokenService {
                 .secure(jwtProperties.refreshCookieSecure())
                 .sameSite("Strict")
                 .path("/api/v1/auth")
+                .maxAge(0)
+                .build();
+    }
+
+    /** Non-secret, JS-readable marker so unauthenticated clients skip /auth/refresh. */
+    public ResponseCookie buildSessionHintCookie() {
+        return ResponseCookie.from(SESSION_HINT_COOKIE_NAME, "1")
+                .httpOnly(false)
+                .secure(jwtProperties.refreshCookieSecure())
+                .sameSite("Strict")
+                .path("/")
+                .maxAge(Duration.ofMillis(jwtProperties.refreshTokenExpirationMs()))
+                .build();
+    }
+
+    public ResponseCookie clearSessionHintCookie() {
+        return ResponseCookie.from(SESSION_HINT_COOKIE_NAME, "")
+                .httpOnly(false)
+                .secure(jwtProperties.refreshCookieSecure())
+                .sameSite("Strict")
+                .path("/")
                 .maxAge(0)
                 .build();
     }

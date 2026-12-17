@@ -48,8 +48,9 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         AuthService.AuthSessionResult result = authService.register(request);
         ResponseCookie cookie = refreshTokenService.buildRefreshCookie(result.rawRefreshToken());
+        ResponseCookie hint = refreshTokenService.buildSessionHintCookie();
         return ResponseEntity.status(HttpStatus.CREATED)
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .headers(authCookieHeaders(cookie, hint))
                 .body(result.response());
     }
 
@@ -57,8 +58,9 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthService.AuthSessionResult result = authService.login(request);
         ResponseCookie cookie = refreshTokenService.buildRefreshCookie(result.rawRefreshToken());
+        ResponseCookie hint = refreshTokenService.buildSessionHintCookie();
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .headers(authCookieHeaders(cookie, hint))
                 .body(result.response());
     }
 
@@ -68,13 +70,15 @@ public class AuthController {
         try {
             AuthService.AuthSessionResult result = authService.refresh(rawRefreshToken);
             ResponseCookie cookie = refreshTokenService.buildRefreshCookie(result.rawRefreshToken());
+            ResponseCookie hint = refreshTokenService.buildSessionHintCookie();
             return ResponseEntity.ok()
-                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                    .headers(authCookieHeaders(cookie, hint))
                     .body(result.response());
         } catch (UnauthorizedException ex) {
             ResponseCookie cleared = refreshTokenService.clearRefreshCookie();
+            ResponseCookie clearedHint = refreshTokenService.clearSessionHintCookie();
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                    .headers(authCookieHeaders(cleared, clearedHint))
                     .build();
         }
     }
@@ -84,9 +88,17 @@ public class AuthController {
         String rawRefreshToken = extractRefreshCookie(request);
         authService.logout(rawRefreshToken);
         ResponseCookie cleared = refreshTokenService.clearRefreshCookie();
+        ResponseCookie clearedHint = refreshTokenService.clearSessionHintCookie();
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .headers(authCookieHeaders(cleared, clearedHint))
                 .build();
+    }
+
+    private HttpHeaders authCookieHeaders(ResponseCookie refreshCookie, ResponseCookie hintCookie) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, refreshCookie.toString());
+        headers.add(HttpHeaders.SET_COOKIE, hintCookie.toString());
+        return headers;
     }
 
     @GetMapping("/me")

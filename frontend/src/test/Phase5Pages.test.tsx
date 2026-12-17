@@ -7,6 +7,7 @@ import { setAccessToken } from '../lib/apiClient';
 import { formatCurrency } from '../lib/formatters';
 import { InventoryOperationModal } from '../components/inventory/InventoryOperationModal';
 import { Sidebar } from '../components/layout/Sidebar';
+import { InventoryReportPanel } from '../components/reports/GstInventoryCustomerTabs';
 import { AiInsightsPage } from '../pages/AiInsightsPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ExpensesPage } from '../pages/ExpensesPage';
@@ -641,5 +642,41 @@ describe('SmartBiz Phase 5 Milestone 4 Pages', () => {
       expect(screen.getByRole('link', { name: /Reports/i })).toBeInTheDocument();
     });
     expect(screen.queryByRole('link', { name: /AI Insights/i })).not.toBeInTheDocument();
+  });
+
+  it('renders STAFF-redacted null inventory cost metrics as restricted', () => {
+    render(
+      <ToastProvider>
+        <InventoryReportPanel
+          inventory={{
+            currencyCode: 'USD',
+            period: PERIOD_META,
+            totalActiveProducts: 1,
+            totalUnitsOnHand: 4,
+            lowStockCount: 1,
+            outOfStockCount: 0,
+            totalRetailValuation: 120,
+            totalCostValuation: null,
+            productsWithCostCount: null,
+            costValuationCoveragePercent: null,
+            stockInUnitsInPeriod: 4,
+            stockOutUnitsInPeriod: 0,
+            adjustmentEventsInPeriod: 0,
+            returnUnitsInPeriod: 0,
+            movementDataSufficient: true,
+            movementDataNote: null,
+            lowStockProducts: [],
+            outOfStockProducts: [],
+            fastMovingProducts: [],
+            slowMovingProducts: [],
+            movementTrends: [],
+          }}
+          dateParams={{ preset: 'THIS_MONTH' }}
+        />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByText('Unavailable / Restricted')).toBeInTheDocument();
+    expect(screen.getByText('Cost coverage: Unavailable / Restricted')).toBeInTheDocument();
   });
 });

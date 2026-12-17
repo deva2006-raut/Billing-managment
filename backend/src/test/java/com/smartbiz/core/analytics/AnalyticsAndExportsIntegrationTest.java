@@ -303,6 +303,8 @@ class AnalyticsAndExportsIntegrationTest {
                 .andExpect(jsonPath("$.outOfStockCount").value(1))
                 .andExpect(jsonPath("$.totalRetailValuation").value(7100.00))
                 .andExpect(jsonPath("$.totalCostValuation").value(4240.00))
+                .andExpect(jsonPath("$.productsWithCostCount").value(3))
+                .andExpect(jsonPath("$.costValuationCoveragePercent").value(100.00))
                 .andExpect(jsonPath("$.movementDataSufficient").value(true))
                 .andExpect(jsonPath("$.fastMovingProducts[0].sku").value("LP-1"));
 
@@ -478,7 +480,9 @@ class AnalyticsAndExportsIntegrationTest {
                         .header("Authorization", "Bearer " + staffToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalActiveProducts").value(1))
-                .andExpect(jsonPath("$.totalCostValuation").isEmpty());
+                .andExpect(jsonPath("$.totalCostValuation").isEmpty())
+                .andExpect(jsonPath("$.productsWithCostCount").isEmpty())
+                .andExpect(jsonPath("$.costValuationCoveragePercent").isEmpty());
 
         // Cross-business isolation: Business B sees zero invoices/products from Business A
         mockMvc.perform(get("/api/v1/analytics/overview")

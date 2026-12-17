@@ -17,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -206,5 +207,63 @@ class AuthAndSecurityIntegrationTest {
                         .cookie(cookie3, xsrfCookie)
                         .header("X-XSRF-TOKEN", xsrfCookie.getValue()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sessionHintCookieIsReadableNonSecretAndClearedOnLogoutAndFailedRefresh() throws Exception {
+        String email = "hint+" + UUID.randomUUID() + "@smartbiz.test";
+        String password = "SecurePassword99!";
+
+        MvcResult registerResult = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Hint Owner",
+                                  "email": "%s",
+                                  "password": "%s",
+                                  "businessName": "Hint Retail"
+                                }
+                                """.formatted(email, password)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        List<String> registerCookies = registerResult.getResponse().getHeaders("Set-Cookie");
+        assertThat(registerCookies).anySatisfy(c -> {
+            assertThat(c).contains("smartbiz_session_hint=1");
+            assertThat(c).doesNotContainIgnoringCase("HttpOnly");
+            assertThat(c).contains("SameSite=Strict");
+            assertThat(c).contains("Path=/");
+        });
+
+        Cookie refreshCookie = registerResult.getResponse().getCookie("smartbiz_refresh_token");
+        assertThat(refreshCookie).isNotNull();
+
+        MvcResult csrfResult = mockMvc.perform(get("/api/v1/auth/csrf"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+        assertThat(xsrfCookie).isNotNull();
+
+        MvcResult logoutResult = mockMvc.perform(post("/api/v1/auth/logout")
+                        .cookie(refreshCookie, xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue()))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        assertThat(logoutResult.getResponse().getHeaders("Set-Cookie")).anySatisfy(c -> {
+            assertThat(c).contains("smartbiz_session_hint=");
+            assertThat(c).contains("Max-Age=0");
+            assertThat(c).contains("Path=/");
+        });
+
+        // A failed/stale refresh also clears the hint so the next page load skips /auth/refresh.
+        MvcResult failedRefresh = mockMvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue()))
+                .andExpect(status().isUnauthorized())
+                .andReturn();
+        assertThat(failedRefresh.getResponse().getHeaders("Set-Cookie")).anySatisfy(c -> {
+            assertThat(c).contains("smartbiz_session_hint=");
+            assertThat(c).contains("Max-Age=0");
+        });
     }
 }
