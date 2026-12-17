@@ -29,11 +29,14 @@ public class AiServiceClient {
     public AiServiceClient(AiServiceProperties properties, RestClient.Builder restClientBuilder) {
         this.properties = properties;
         this.restClientBuilder = restClientBuilder;
+        if (properties.getInternalKey() == null || properties.getInternalKey().isBlank()) {
+            log.warn("AI service internal authentication key is not configured. AI endpoints will return UNAVAILABLE.");
+        }
     }
 
     public AiForecastApiResponse fetchForecast(PyForecastRequest request) {
-        String key = safeTrim(properties.getInternalKey());
-        if (key == null) {
+        String key = properties.getInternalKey();
+        if (key == null || key.isBlank()) {
             return unavailableForecast(
                     request.currencyCode(),
                     "AI service internal authentication key is not configured on the backend."
@@ -87,8 +90,8 @@ public class AiServiceClient {
     }
 
     public AiInsightsApiResponse fetchInsights(PyInsightsRequest request) {
-        String key = safeTrim(properties.getInternalKey());
-        if (key == null) {
+        String key = properties.getInternalKey();
+        if (key == null || key.isBlank()) {
             return unavailableInsights(
                     request.currencyCode(),
                     "AI service internal authentication key is not configured on the backend."
@@ -189,11 +192,4 @@ public class AiServiceClient {
         );
     }
 
-    private String safeTrim(String raw) {
-        if (raw == null) {
-            return null;
-        }
-        String trimmed = raw.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
 }

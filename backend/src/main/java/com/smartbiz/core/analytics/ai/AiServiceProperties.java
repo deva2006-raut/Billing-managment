@@ -23,7 +23,11 @@ public class AiServiceProperties {
     }
 
     public void setInternalKey(String internalKey) {
-        this.internalKey = internalKey;
+        this.internalKey = normalizeInternalKey(internalKey);
+    }
+
+    private static String normalizeInternalKey(String raw) {
+        return raw == null ? "" : raw.trim();
     }
 
     public int getConnectTimeoutMs() {

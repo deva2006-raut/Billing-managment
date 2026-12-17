@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -227,6 +228,95 @@ class AiIntegrationTest {
         } finally {
             server.stop(0);
             aiServiceProperties.setUrl(originalUrl);
+        }
+    }
+
+    @Test
+    void aiClientNormalizesConfiguredKeyAndDegradesSafelyOnMissingOrRejectedKey() throws Exception {
+        UserSession owner = registerUser("AI Auth Check", "AI Auth Store");
+        String originalUrl = aiServiceProperties.getUrl();
+        String originalKey = aiServiceProperties.getInternalKey();
+        String expectedKey = "backend-test-ai-key";
+        AtomicInteger calls = new AtomicInteger();
+        AtomicReference<String> receivedHeader = new AtomicReference<>();
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/internal/v1/ai/forecast", exchange -> {
+            calls.incrementAndGet();
+            receivedHeader.set(exchange.getRequestHeaders().getFirst("X-Internal-Service-Key"));
+            if (!expectedKey.equals(receivedHeader.get())) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
+            String resp = """
+                    {
+                      "status": "INSUFFICIENT_DATA",
+                      "business_ref": "biz-1",
+                      "currency_code": "USD",
+                      "forecast_period": "Unavailable",
+                      "data_period_used": "2026-12-13 to 2026-12-13",
+                      "data_points_count": 1,
+                      "methodology": "Blended OLS + WMA",
+                      "confidence_level": "N/A",
+                      "trend_direction": "INSUFFICIENT_DATA",
+                      "predicted_total_revenue": null,
+                      "predictions": [],
+                      "product_predictions": [],
+                      "insufficient_data_reason": "At least 7 daily historical data points are required.",
+                      "limitations": ["Demo limitation"]
+                    }
+                    """;
+            byte[] bytes = resp.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            aiServiceProperties.setUrl("http://127.0.0.1:" + server.getAddress().getPort());
+
+            // Surrounding whitespace in the configured key is normalized before sending.
+            aiServiceProperties.setInternalKey("  " + expectedKey + " \n");
+            mockMvc.perform(get("/api/v1/analytics/ai/forecast")
+                            .header("Authorization", "Bearer " + owner.token()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.aiServiceAvailable").value(true))
+                    .andExpect(jsonPath("$.status").value("INSUFFICIENT_DATA"));
+            assertThat(receivedHeader.get()).isEqualTo(expectedKey);
+            assertThat(calls.get()).isEqualTo(1);
+
+            // An AI 401 maps to a safe UNAVAILABLE response without leaking either key.
+            aiServiceProperties.setInternalKey("wrong-backend-key");
+            MvcResult rejected = mockMvc.perform(get("/api/v1/analytics/ai/forecast")
+                            .header("Authorization", "Bearer " + owner.token()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.aiServiceAvailable").value(false))
+                    .andExpect(jsonPath("$.status").value("UNAVAILABLE"))
+                    .andReturn();
+            assertThat(rejected.getResponse().getContentAsString())
+                    .doesNotContain("wrong-backend-key")
+                    .doesNotContain(expectedKey);
+            assertThat(calls.get()).isEqualTo(2);
+
+            // Missing/blank configured key fails safe locally and makes no outbound call.
+            aiServiceProperties.setInternalKey("   \n\t ");
+            MvcResult missing = mockMvc.perform(get("/api/v1/analytics/ai/forecast")
+                            .header("Authorization", "Bearer " + owner.token()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.aiServiceAvailable").value(false))
+                    .andExpect(jsonPath("$.status").value("UNAVAILABLE"))
+                    .andReturn();
+            assertThat(missing.getResponse().getContentAsString())
+                    .contains("not configured")
+                    .doesNotContain(expectedKey);
+            assertThat(calls.get()).isEqualTo(2);
+        } finally {
+            server.stop(0);
+            aiServiceProperties.setUrl(originalUrl);
+            aiServiceProperties.setInternalKey(originalKey);
         }
     }
 

@@ -14,6 +14,8 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
     logger = configure_logging(settings.log_level)
+    if not settings.internal_service_key:
+        logger.warning("INTERNAL_SERVICE_KEY is not configured; protected internal AI endpoints will reject requests.")
 
     application = FastAPI(
         title="SmartBiz AI Service",

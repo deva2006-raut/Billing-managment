@@ -81,6 +81,24 @@ def test_internal_service_key_config_trims_surrounding_whitespace(monkeypatch):
     )
     assert res.status_code == 200
     assert res.json()["status"] == "INSUFFICIENT_DATA"
+    assert get_settings().internal_service_key == TEST_KEY
+
+
+def test_whitespace_only_configured_key_is_unconfigured_and_health_stays_public(monkeypatch):
+    client = _make_client(monkeypatch, internal_key=" \t\n ")
+    assert get_settings().internal_service_key == ""
+
+    for path in ("/internal/v1/ai/forecast", "/internal/v1/ai/insights"):
+        res = client.post(
+            path,
+            headers={"X-Internal-Service-Key": "anything"},
+            json={"business_ref": "biz-1", "daily_series": []},
+        )
+        assert res.status_code == 503
+        assert "anything" not in res.text
+
+    assert client.get("/health").status_code == 200
+    assert client.get("/internal/v1/health").status_code == 200
 
 
 def test_forecast_insufficient_data_returns_explicit_reason(monkeypatch):
