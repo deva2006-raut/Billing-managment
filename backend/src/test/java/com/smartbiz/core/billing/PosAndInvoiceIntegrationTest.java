@@ -11,6 +11,9 @@ import com.smartbiz.core.domain.model.Product;
 import com.smartbiz.core.domain.model.SupplyType;
 import com.smartbiz.core.domain.repository.InventoryTransactionRepository;
 import com.smartbiz.core.domain.repository.ProductRepository;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -568,9 +571,11 @@ class PosAndInvoiceIntegrationTest {
             bigItems.add(li);
         }
         byte[] multiPdf = new InvoicePdfGenerator().render(bigInvoice, bigItems);
-        String pdfText = new String(multiPdf, StandardCharsets.ISO_8859_1);
-        assertThat(pdfText).startsWith("%PDF-1.4");
-        assertThat(pdfText).contains("Page 2 of 2");
-        assertThat(pdfText).contains("GRAND TOTAL:");
+        assertThat(new String(multiPdf, 0, 8, StandardCharsets.ISO_8859_1)).startsWith("%PDF-1.4");
+        try (PDDocument document = Loader.loadPDF(multiPdf)) {
+            String pdfText = new PDFTextStripper().getText(document);
+            assertThat(pdfText).contains("Page 2 of 2");
+            assertThat(pdfText).contains("GRAND TOTAL:");
+        }
     }
 }

@@ -118,20 +118,17 @@ public class BusinessService {
 
     @Transactional
     public BusinessMemberDto addMember(UUID actorUserId, UUID businessId, AddMemberRequest request) {
-        businessRepository.findByIdForUpdate(businessId)
-                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
         BusinessMembership actorMembership = accessGuard.requireRole(actorUserId, businessId, Role.OWNER, Role.ADMIN);
         if (request.role() == Role.OWNER && actorMembership.getRole() != Role.OWNER) {
             throw new AccessDeniedException("Only an OWNER can grant the OWNER role.");
         }
+        businessRepository.findByIdForUpdate(businessId)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
 
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         User targetUser = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("No registered user found with email: " + normalizedEmail));
-
-        if (!targetUser.isActive()) {
-            throw new ConflictException("User account is inactive and cannot be added to a business.");
-        }
+                .filter(User::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("No eligible user was found for this email."));
 
         BusinessMembership existing = membershipRepository.findByUserIdAndBusinessId(targetUser.getId(), businessId)
                 .orElse(null);
@@ -160,9 +157,9 @@ public class BusinessService {
             UUID membershipId,
             UpdateMemberRoleRequest request
     ) {
+        accessGuard.requireRole(actorUserId, businessId, Role.OWNER);
         businessRepository.findByIdForUpdate(businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
-        accessGuard.requireRole(actorUserId, businessId, Role.OWNER);
 
         BusinessMembership target = membershipRepository.findByIdAndBusinessId(membershipId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membership not found in this business."));

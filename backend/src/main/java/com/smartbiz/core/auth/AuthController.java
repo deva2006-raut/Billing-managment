@@ -7,6 +7,7 @@ import com.smartbiz.core.auth.dto.SwitchBusinessRequest;
 import com.smartbiz.core.auth.dto.UserProfileDto;
 import com.smartbiz.core.common.CookieUtils;
 import com.smartbiz.core.common.UnauthorizedException;
+import com.smartbiz.core.security.ClientIpResolver;
 import com.smartbiz.core.security.SmartBizPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -30,10 +32,19 @@ public class AuthController {
 
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
+    private final AuthRateLimiter authRateLimiter;
+    private final ClientIpResolver clientIpResolver;
 
-    public AuthController(AuthService authService, RefreshTokenService refreshTokenService) {
+    public AuthController(
+            AuthService authService,
+            RefreshTokenService refreshTokenService,
+            AuthRateLimiter authRateLimiter,
+            ClientIpResolver clientIpResolver
+    ) {
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
+        this.authRateLimiter = authRateLimiter;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @GetMapping("/csrf")
@@ -45,7 +56,11 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<AuthResponse> register(
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        authRateLimiter.checkRegistrationAllowed(clientIpResolver.resolve(httpRequest));
         AuthService.AuthSessionResult result = authService.register(request);
         ResponseCookie cookie = refreshTokenService.buildRefreshCookie(result.rawRefreshToken());
         ResponseCookie hint = refreshTokenService.buildSessionHintCookie();
@@ -55,8 +70,21 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        AuthService.AuthSessionResult result = authService.login(request);
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        String clientIp = clientIpResolver.resolve(httpRequest);
+        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+        authRateLimiter.checkLoginAllowed(clientIp, normalizedEmail);
+        AuthService.AuthSessionResult result;
+        try {
+            result = authService.login(request);
+        } catch (UnauthorizedException ex) {
+            authRateLimiter.recordLoginFailure(clientIp, normalizedEmail);
+            throw ex;
+        }
+        authRateLimiter.resetLoginAccount(clientIp, normalizedEmail);
         ResponseCookie cookie = refreshTokenService.buildRefreshCookie(result.rawRefreshToken());
         ResponseCookie hint = refreshTokenService.buildSessionHintCookie();
         return ResponseEntity.ok()
@@ -129,4 +157,5 @@ public class AuthController {
     private String extractRefreshCookie(HttpServletRequest request) {
         return CookieUtils.extractCookieValue(request, refreshTokenService.getCookieName());
     }
+
 }

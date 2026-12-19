@@ -7,6 +7,7 @@ import com.smartbiz.core.domain.model.Category;
 import com.smartbiz.core.domain.model.InventoryTransaction;
 import com.smartbiz.core.domain.model.InventoryTransactionType;
 import com.smartbiz.core.domain.model.Product;
+import com.smartbiz.core.domain.repository.BusinessRepository;
 import com.smartbiz.core.domain.repository.CategoryRepository;
 import com.smartbiz.core.domain.repository.InventoryTransactionRepository;
 import com.smartbiz.core.domain.repository.ProductRepository;
@@ -36,15 +37,18 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final InventoryTransactionRepository inventoryTransactionRepository;
+    private final BusinessRepository businessRepository;
 
     public ProductService(
             ProductRepository productRepository,
             CategoryRepository categoryRepository,
-            InventoryTransactionRepository inventoryTransactionRepository
+            InventoryTransactionRepository inventoryTransactionRepository,
+            BusinessRepository businessRepository
     ) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.inventoryTransactionRepository = inventoryTransactionRepository;
+        this.businessRepository = businessRepository;
     }
 
     @Transactional(readOnly = true)
@@ -128,6 +132,7 @@ public class ProductService {
 
     @Transactional
     public ProductResponse createProduct(UUID businessId, UUID actorUserId, CreateProductRequest request) {
+        lockBusinessForIdentifierGeneration(businessId);
         String normalizedSku = request.sku().trim();
         String normalizedBarcode = trimToNull(request.barcode());
 
@@ -188,6 +193,7 @@ public class ProductService {
 
     @Transactional
     public ProductResponse updateProduct(UUID businessId, UUID productId, UpdateProductRequest request) {
+        lockBusinessForIdentifierGeneration(businessId);
         Product product = productRepository.findByIdAndBusinessId(productId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found."));
 
@@ -244,6 +250,11 @@ public class ProductService {
             product = productRepository.save(product);
         }
         return toResponse(product, resolveCategoryName(businessId, product.getCategoryId()));
+    }
+
+    private void lockBusinessForIdentifierGeneration(UUID businessId) {
+        businessRepository.findByIdForUpdate(businessId)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
     }
 
     private Category validateCategoryAssignment(UUID businessId, UUID requestedCategoryId, UUID currentCategoryId) {

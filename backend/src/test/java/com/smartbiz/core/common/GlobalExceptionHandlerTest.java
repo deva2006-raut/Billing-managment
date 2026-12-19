@@ -5,6 +5,7 @@ import com.smartbiz.core.health.HealthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,6 +28,22 @@ class GlobalExceptionHandlerTest {
         assertThat(problem.getTitle()).isEqualTo("Internal Server Error");
         assertThat(problem.getDetail()).isEqualTo("An unexpected internal error occurred.");
         assertThat(problem.getInstance().toString()).isEqualTo("/api/v1/test");
+    }
+
+    @Test
+    void handleDataIntegrityViolationReturnsConflictWithoutLeakingDatabaseDetails() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/customers");
+
+        ProblemDetail problem = handler.handleDataIntegrity(
+                new DataIntegrityViolationException("duplicate key value violates unique constraint"),
+                request
+        );
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getTitle()).isEqualTo("Conflict");
+        assertThat(problem.getDetail()).isEqualTo("The request conflicts with existing data.");
+        assertThat(problem.getInstance().toString()).isEqualTo("/api/v1/customers");
     }
 
     @Test

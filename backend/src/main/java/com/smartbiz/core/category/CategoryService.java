@@ -7,6 +7,7 @@ import com.smartbiz.core.common.ConflictException;
 import com.smartbiz.core.common.PageResponse;
 import com.smartbiz.core.common.ResourceNotFoundException;
 import com.smartbiz.core.domain.model.Category;
+import com.smartbiz.core.domain.repository.BusinessRepository;
 import com.smartbiz.core.domain.repository.CategoryRepository;
 import com.smartbiz.core.domain.repository.ProductRepository;
 import jakarta.persistence.criteria.Predicate;
@@ -27,10 +28,16 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final BusinessRepository businessRepository;
 
-    public CategoryService(CategoryRepository categoryRepository, ProductRepository productRepository) {
+    public CategoryService(
+            CategoryRepository categoryRepository,
+            ProductRepository productRepository,
+            BusinessRepository businessRepository
+    ) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
+        this.businessRepository = businessRepository;
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +82,7 @@ public class CategoryService {
 
     @Transactional
     public CategoryResponse createCategory(UUID businessId, CreateCategoryRequest request) {
+        lockBusinessForIdentifierGeneration(businessId);
         String normalizedName = request.name().trim();
         if (categoryRepository.existsByBusinessIdAndNameIgnoreCase(businessId, normalizedName)) {
             throw new ConflictException("A category with this name already exists.");
@@ -90,6 +98,7 @@ public class CategoryService {
 
     @Transactional
     public CategoryResponse updateCategory(UUID businessId, UUID categoryId, UpdateCategoryRequest request) {
+        lockBusinessForIdentifierGeneration(businessId);
         Category category = categoryRepository.findByIdAndBusinessId(categoryId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found."));
 
@@ -121,6 +130,11 @@ public class CategoryService {
             category = categoryRepository.save(category);
         }
         return toResponse(category);
+    }
+
+    private void lockBusinessForIdentifierGeneration(UUID businessId) {
+        businessRepository.findByIdForUpdate(businessId)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
     }
 
     private void ensureNoActiveProducts(UUID businessId, UUID categoryId) {

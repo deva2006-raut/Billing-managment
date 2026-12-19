@@ -1,156 +1,121 @@
 package com.smartbiz.core.analytics.export;
 
+import com.smartbiz.core.common.UnicodePdfRenderer;
+import com.smartbiz.core.common.UnicodePdfRenderer.Align;
+import com.smartbiz.core.common.UnicodePdfRenderer.Cell;
+import com.smartbiz.core.common.UnicodePdfRenderer.Line;
 import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Dependency-free multi-page PDF 1.4 generator for SmartBiz analytical reports.
+ * Multi-page PDF 1.4 generator for SmartBiz analytical reports with embedded Unicode typography.
  */
 @Component
 public class ReportPdfGenerator {
 
     private static final int LINES_PER_PAGE = 48;
+    private static final float LEFT_MARGIN = 32f;
+    private static final float COLUMN_PADDING = 4f;
 
     public byte[] render(ReportTableModel model) {
-        List<String> allLines = buildLines(model);
-        List<List<String>> pages = new ArrayList<>();
-        for (int i = 0; i < allLines.size(); i += LINES_PER_PAGE) {
-            pages.add(allLines.subList(i, Math.min(i + LINES_PER_PAGE, allLines.size())));
-        }
-        if (pages.isEmpty()) {
-            pages.add(List.of(model.title(), "No rows found."));
-        }
-        return assembleMultiPagePdf(pages);
+        int columnCount = columnCount(model);
+        List<Line> headerLines = buildHeaderLines(model);
+        List<Line> tableHeaderLines = buildTableHeaderLines(model, columnCount);
+        List<Line> rowLines = buildRowLines(model, columnCount);
+        List<Line> footerLines = List.of(UnicodePdfRenderer.rule());
+        List<List<Line>> pages = paginate(headerLines, tableHeaderLines, rowLines, footerLines);
+        return UnicodePdfRenderer.render(pages, 8.5f, LEFT_MARGIN, 14f, 760f, true);
     }
 
-    private List<String> buildLines(ReportTableModel model) {
-        List<String> lines = new ArrayList<>();
-        lines.add("==================================================================================");
-        lines.add(model.title());
-        lines.add(model.subtitle());
-        lines.add("==================================================================================");
+    private List<Line> buildHeaderLines(ReportTableModel model) {
+        List<Line> lines = new ArrayList<>();
+        lines.add(UnicodePdfRenderer.rule());
+        lines.add(UnicodePdfRenderer.text(model.title()));
+        lines.add(UnicodePdfRenderer.text(model.subtitle()));
+        lines.add(UnicodePdfRenderer.rule());
 
         if (!model.summaryLines().isEmpty()) {
             for (String summary : model.summaryLines()) {
-                lines.add(truncate(summary, 84));
+                lines.add(UnicodePdfRenderer.text(truncate(summary, 84)));
             }
-            lines.add("----------------------------------------------------------------------------------");
+            lines.add(UnicodePdfRenderer.rule());
         }
-
-        if (!model.headers().isEmpty()) {
-            lines.add(formatRow(model.headers()));
-            lines.add("----------------------------------------------------------------------------------");
-        }
-
-        if (model.rows().isEmpty()) {
-            lines.add("No records match the selected date range and filters.");
-        } else {
-            for (List<Object> row : model.rows()) {
-                List<String> stringRow = row.stream()
-                        .map(val -> val == null ? "-" : String.valueOf(val))
-                        .toList();
-                lines.add(formatRow(stringRow));
-            }
-        }
-        lines.add("==================================================================================");
         return lines;
     }
 
-    private String formatRow(List<String> cols) {
-        StringBuilder sb = new StringBuilder();
-        int width = Math.max(8, 82 / Math.max(1, cols.size()));
-        for (int i = 0; i < cols.size(); i++) {
-            String cell = truncate(cols.get(i), Math.max(6, width - 1));
-            sb.append(String.format("%-" + width + "s", cell));
+    private List<Line> buildTableHeaderLines(ReportTableModel model, int columnCount) {
+        if (model.headers().isEmpty() || columnCount == 0) {
+            return List.of();
         }
-        return truncate(sb.toString(), 86);
+        List<Cell> cells = new ArrayList<>();
+        for (int i = 0; i < model.headers().size(); i++) {
+            cells.add(cell(model.headers().get(i), i, columnCount));
+        }
+        return List.of(
+                new UnicodePdfRenderer.ColumnsLine(cells),
+                UnicodePdfRenderer.rule()
+        );
     }
 
-    private byte[] assembleMultiPagePdf(List<List<String>> pages) {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        List<Integer> offsets = new ArrayList<>();
-        writeAscii(out, "%PDF-1.4\n");
-
-        int pageCount = pages.size();
-        int fontObjId = 3;
-        int firstPageObjId = 4;
-
-        // Object 1: Catalog
-        offsets.add(out.size());
-        writeAscii(out, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-        // Object 2: Pages
-        StringBuilder kids = new StringBuilder("[");
-        for (int p = 0; p < pageCount; p++) {
-            int pageObjId = firstPageObjId + (p * 2);
-            kids.append(pageObjId).append(" 0 R ");
+    private List<Line> buildRowLines(ReportTableModel model, int columnCount) {
+        List<Line> lines = new ArrayList<>();
+        if (model.rows().isEmpty()) {
+            lines.add(UnicodePdfRenderer.text("No records match the selected date range and filters."));
+            return lines;
         }
-        kids.append("]");
-        offsets.add(out.size());
-        writeAscii(out, "2 0 obj\n<< /Type /Pages /Kids " + kids + " /Count " + pageCount + " >>\nendobj\n");
-
-        // Object 3: Courier Font
-        offsets.add(out.size());
-        writeAscii(out, fontObjId + " 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n");
-
-        // Page + Content stream pairs
-        for (int p = 0; p < pageCount; p++) {
-            int pageObjId = firstPageObjId + (p * 2);
-            int contentObjId = pageObjId + 1;
-
-            offsets.add(out.size());
-            writeAscii(out, pageObjId + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                    + "/Resources << /Font << /F1 " + fontObjId + " 0 R >> >> "
-                    + "/Contents " + contentObjId + " 0 R >>\nendobj\n");
-
-            byte[] streamBytes = buildPageStream(pages.get(p), p + 1, pageCount);
-            offsets.add(out.size());
-            writeAscii(out, contentObjId + " 0 obj\n<< /Length " + streamBytes.length + " >>\nstream\n");
-            out.writeBytes(streamBytes);
-            writeAscii(out, "\nendstream\nendobj\n");
+        for (List<Object> row : model.rows()) {
+            List<Cell> cells = new ArrayList<>();
+            for (int i = 0; i < row.size(); i++) {
+                Object value = row.get(i);
+                cells.add(cell(value == null ? "-" : String.valueOf(value), i, columnCount));
+            }
+            lines.add(new UnicodePdfRenderer.ColumnsLine(cells));
         }
-
-        int totalObjects = offsets.size() + 1;
-        int xrefStart = out.size();
-        writeAscii(out, "xref\n0 " + totalObjects + "\n");
-        writeAscii(out, "0000000000 65535 f \n");
-        for (int offset : offsets) {
-            writeAscii(out, String.format("%010d 00000 n \n", offset));
-        }
-
-        writeAscii(out, "trailer\n<< /Size " + totalObjects + " /Root 1 0 R >>\nstartxref\n" + xrefStart + "\n%%EOF\n");
-        return out.toByteArray();
+        return lines;
     }
 
-    private byte[] buildPageStream(List<String> lines, int pageNum, int totalPages) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("BT\n/F1 8.5 Tf\n");
-        int y = 760;
-        for (String line : lines) {
-            sb.append("1 0 0 1 32 ").append(y).append(" Tm\n");
-            sb.append("(").append(escapePdfText(line)).append(") Tj\n");
-            y -= 14;
+    private Cell cell(String text, int index, int columnCount) {
+        float usableWidth = UnicodePdfRenderer.PAGE_WIDTH - LEFT_MARGIN - UnicodePdfRenderer.RIGHT_MARGIN;
+        float columnWidth = usableWidth / Math.max(1, columnCount);
+        float x = LEFT_MARGIN + (index * columnWidth);
+        return UnicodePdfRenderer.cell(text, x, Math.max(8f, columnWidth - COLUMN_PADDING), Align.LEFT);
+    }
+
+    private int columnCount(ReportTableModel model) {
+        int count = model.headers().size();
+        for (List<Object> row : model.rows()) {
+            count = Math.max(count, row.size());
         }
-        sb.append("1 0 0 1 32 28 Tm\n");
-        sb.append("(Page ").append(pageNum).append(" of ").append(totalPages).append(") Tj\n");
-        sb.append("ET\n");
-        return sb.toString().getBytes(StandardCharsets.ISO_8859_1);
+        return count;
     }
 
-    private void writeAscii(ByteArrayOutputStream out, String text) {
-        out.writeBytes(text.getBytes(StandardCharsets.ISO_8859_1));
-    }
-
-    private String escapePdfText(String text) {
-        return text.replace("\r", " ")
-                .replace("\n", " ")
-                .replace("\\", "\\\\")
-                .replace("(", "\\(")
-                .replace(")", "\\)");
+    private List<List<Line>> paginate(
+            List<Line> headerLines,
+            List<Line> tableHeaderLines,
+            List<Line> rowLines,
+            List<Line> footerLines
+    ) {
+        List<List<Line>> pages = new ArrayList<>();
+        List<Line> current = new ArrayList<>(headerLines);
+        current.addAll(tableHeaderLines);
+        for (Line rowLine : rowLines) {
+            if (current.size() >= LINES_PER_PAGE) {
+                pages.add(current);
+                current = new ArrayList<>(tableHeaderLines);
+            }
+            current.add(rowLine);
+        }
+        for (Line footerLine : footerLines) {
+            if (current.size() >= LINES_PER_PAGE) {
+                pages.add(current);
+                current = new ArrayList<>(tableHeaderLines);
+            }
+            current.add(footerLine);
+        }
+        pages.add(current);
+        return pages;
     }
 
     private String truncate(String text, int maxLen) {

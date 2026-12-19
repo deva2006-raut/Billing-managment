@@ -8,6 +8,7 @@ import com.smartbiz.core.customer.dto.CustomerResponse;
 import com.smartbiz.core.customer.dto.UpdateCustomerRequest;
 import com.smartbiz.core.domain.model.Customer;
 import com.smartbiz.core.domain.model.Role;
+import com.smartbiz.core.domain.repository.BusinessRepository;
 import com.smartbiz.core.domain.repository.CustomerRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -28,9 +29,11 @@ import java.util.UUID;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final BusinessRepository businessRepository;
 
-    public CustomerService(CustomerRepository customerRepository) {
+    public CustomerService(CustomerRepository customerRepository, BusinessRepository businessRepository) {
         this.customerRepository = customerRepository;
+        this.businessRepository = businessRepository;
     }
 
     @Transactional(readOnly = true)
@@ -80,6 +83,7 @@ public class CustomerService {
 
     @Transactional
     public CustomerResponse createCustomer(UUID businessId, CreateCustomerRequest request) {
+        lockBusinessForIdentifierGeneration(businessId);
         String email = normalizeLower(request.email());
         String phone = trimToNull(request.phone());
         String gstin = normalizeUpper(request.gstin());
@@ -121,6 +125,7 @@ public class CustomerService {
             Role actorRole,
             UpdateCustomerRequest request
     ) {
+        lockBusinessForIdentifierGeneration(businessId);
         Customer customer = customerRepository.findByIdAndBusinessId(customerId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found."));
 
@@ -190,6 +195,11 @@ public class CustomerService {
                 throw new ConflictException("A customer with this phone number already exists in your business.");
             }
         }
+    }
+
+    private void lockBusinessForIdentifierGeneration(UUID businessId) {
+        businessRepository.findByIdForUpdate(businessId)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found."));
     }
 
     private String generateCustomerCode(UUID businessId) {

@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -313,6 +314,51 @@ class AiIntegrationTest {
                     .contains("not configured")
                     .doesNotContain(expectedKey);
             assertThat(calls.get()).isEqualTo(2);
+        } finally {
+            server.stop(0);
+            aiServiceProperties.setUrl(originalUrl);
+            aiServiceProperties.setInternalKey(originalKey);
+        }
+    }
+
+    @Test
+    void aiClientDegradesSafelyOnForbiddenAndServiceUnavailableResponses() throws Exception {
+        UserSession owner = registerUser("AI 403 503", "AI Hardening Store");
+        String originalUrl = aiServiceProperties.getUrl();
+        String originalKey = aiServiceProperties.getInternalKey();
+        String expectedKey = "backend-403-503-key";
+        AtomicInteger status = new AtomicInteger(403);
+        AtomicInteger calls = new AtomicInteger();
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        for (String path : List.of("/internal/v1/ai/forecast", "/internal/v1/ai/insights")) {
+            server.createContext(path, exchange -> {
+                calls.incrementAndGet();
+                exchange.sendResponseHeaders(status.get(), -1);
+                exchange.close();
+            });
+        }
+        server.start();
+
+        try {
+            aiServiceProperties.setUrl("http://127.0.0.1:" + server.getAddress().getPort());
+            aiServiceProperties.setInternalKey("  " + expectedKey + " \n");
+
+            for (int code : List.of(403, 503)) {
+                status.set(code);
+                for (String endpoint : List.of("/api/v1/analytics/ai/forecast", "/api/v1/analytics/ai/insights")) {
+                    MvcResult result = mockMvc.perform(get(endpoint)
+                                    .header("Authorization", "Bearer " + owner.token()))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.aiServiceAvailable").value(false))
+                            .andExpect(jsonPath("$.status").value("UNAVAILABLE"))
+                            .andReturn();
+                    assertThat(result.getResponse().getContentAsString())
+                            .contains("status " + code)
+                            .doesNotContain(expectedKey);
+                }
+            }
+            assertThat(calls.get()).isEqualTo(4);
         } finally {
             server.stop(0);
             aiServiceProperties.setUrl(originalUrl);

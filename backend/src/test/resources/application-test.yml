@@ -14,6 +14,10 @@ spring:
 smartbiz:
   cors:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  security:
+    rate-limit:
+      # Disabled for the general suite; auth rate-limit tests enable it explicitly with low limits.
+      enabled: false
   jwt:
     # Ephemeral test-only key injected via TestJwtPropertyInitializer or test property
     secret: ${TEST_JWT_SECRET:test-only-signing-key-not-for-production-use-32bytes!}
